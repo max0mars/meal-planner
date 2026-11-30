@@ -100,7 +100,7 @@ function mealLines(c: Candidate, byId: Map<number, Ingredient>) {
   return out
 }
 
-function score(c: Candidate, date: string, dayKcal: number, slotsLeftToday: number, previousKinds: Set<KindId>, ctx: Context): number {
+function score(c: Candidate, date: string, dayKcal: number, slotsLeftToday: number, ctx: Context): number {
   const lines = mealLines(c, ctx.byId)
   let covered = 0
   let total = 0
@@ -127,8 +127,8 @@ function score(c: Candidate, date: string, dayKcal: number, slotsLeftToday: numb
   const ideal = Math.max(300, (ctx.kcalTarget - dayKcal) / Math.max(1, slotsLeftToday))
 
   const last = ctx.lastUsed.get(c.recipe.id)
+  // only the identical recipe is penalised; the same kind of meat (chicken two days running) is fine
   const repeat = last == null ? 0 : Math.abs(daysBetween(last, date)) <= 3 ? 3 : 0.8
-  const sameKind = [...c.kinds].some((k) => k !== 'vegetarian' && previousKinds.has(k)) ? 0.6 : 0
 
   return (
     3 * Math.min(2, expiring) +
@@ -137,7 +137,6 @@ function score(c: Candidate, date: string, dayKcal: number, slotsLeftToday: numb
     Math.min(1.2, mealProtein / 40) -
     0.8 * Math.min(1, Math.abs(mealKcal - ideal) / ideal) -
     repeat -
-    sameKind -
     (c.warn ? 0.5 : 0) +
     (ctx.preferFamiliar && c.familiar ? FAMILIAR_BONUS : 0) +
     (c.liked ? LIKED_BONUS : 0)
@@ -149,7 +148,7 @@ export interface SuggestInput {
   days: string[]
   /** The meals of the day to fill. */
   slots: MealSlot[]
-  /** Meals already planned (in or around these days). They are kept, and count toward variety and the pantry. */
+  /** Meals already planned (in or around these days). They are kept, and count toward repeats and the pantry. */
   existing: MealPlanEntry[]
   candidates: Candidate[]
   byId: Map<number, Ingredient>
@@ -202,8 +201,8 @@ function missingFoods(c: Candidate, date: string, ctx: Context): number {
  *  - any (let the planner choose): as an empty slot.
  *  - out: left alone, no food (counted as one assumed meal when sizing the day's other meal).
  * A meal you picked yourself is never changed. With grocery trips, a recipe is only chosen if the pantry covers it or a
- * trip comes first. Each pick favours food about to expire, pantry coverage, reuse, protein, calorie fit, and variety,
- * with a nudge towards familiar and liked recipes, and never a disliked one. Nothing is saved.
+ * trip comes first. Each pick favours food about to expire, pantry coverage, reuse, protein and calorie fit,
+ * avoids repeating the same recipe soon after, with a nudge towards familiar and liked recipes, and never a disliked one. Nothing is saved.
  */
 export function planWeek(input: SuggestInput): PlanResult {
   const { days, slots, existing, candidates, byId, today, kcalTarget, leftoverDays } = input
@@ -254,15 +253,6 @@ export function planWeek(input: SuggestInput): PlanResult {
 
   const order = [...slots].sort((a, b) => SLOT_ORDER.indexOf(a) - SLOT_ORDER.indexOf(b))
   const result: PlanResult = { add: [], update: [], unresolved: [] }
-  // Every meal so far, yours and the planner's, so variety can look at what came just before a slot.
-  const meals: { date: string; slot: MealSlot; kinds: Set<KindId> }[] = fixed
-    .filter((e) => e.status !== 'skipped')
-    .map((e) => ({ date: e.date, slot: e.slot, kinds: (e.recipeId == null ? undefined : byRecipe.get(e.recipeId))?.kinds ?? new Set<KindId>() }))
-  const kindsBefore = (date: string, slot: MealSlot): Set<KindId> => {
-    let best: (typeof meals)[number] | undefined
-    for (const m of meals) if (byDateThenSlot(m, { date, slot }) < 0 && (!best || byDateThenSlot(m, best) > 0)) best = m
-    return best?.kinds ?? new Set<KindId>()
-  }
   // Every meal that has a recipe, for finding what a leftover meal can be eaten from.
   const cooked: { date: string; slot: MealSlot; recipeId: number; servings: number }[] = fixed
     .filter((e) => e.status === 'planned' && e.recipeId != null)
@@ -313,7 +303,7 @@ export function planWeek(input: SuggestInput): PlanResult {
     let pick: Candidate | undefined
     let best = -Infinity
     for (const c of pool) {
-      const s = score(c, date, eaten, slotsLeft, kindsBefore(date, slot), ctx)
+      const s = score(c, date, eaten, slotsLeft, ctx)
       if (s > best || (s === best && pick && c.recipe.title < pick.recipe.title)) {
         best = s
         pick = c
@@ -334,7 +324,6 @@ export function planWeek(input: SuggestInput): PlanResult {
     else result.add.push({ date, slot, recipeId, servingsPlanned: servings, status: 'planned' })
     ctx.lastUsed.set(recipeId, date)
     dayKcal.set(date, eaten + (c ? c.perServing.kcal * servings : 0))
-    meals.push({ date, slot, kinds: c?.kinds ?? new Set<KindId>() })
     cooked.push({ date, slot, recipeId, servings })
   }
 
@@ -370,7 +359,6 @@ export function planWeek(input: SuggestInput): PlanResult {
           result.add.push({ date: eve, slot: 'dinner', recipeId: made.pick.recipe.id, servingsPlanned: servings, status: 'planned' })
           ctx.lastUsed.set(made.pick.recipe.id, eve)
           dayKcal.set(eve, (dayKcal.get(eve) ?? 0) + made.pick.perServing.kcal * servings)
-          meals.push({ date: eve, slot: 'dinner', kinds: made.pick.kinds })
           cooked.push({ date: eve, slot: 'dinner', recipeId: made.pick.recipe.id, servings })
           source = sourceFor(date, slot)
         }

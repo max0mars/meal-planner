@@ -319,16 +319,17 @@ describe('suggesting a plan', () => {
     expect(plan[0].recipeId).toBe(zed.recipe.id)
   })
 
-  it('avoids the same kind of meat as the meal just before, including one you planned yourself', () => {
-    // Aaa (beef) is first alphabetically and has slightly more protein than Zed (chicken), so only variety makes Zed win.
+  it('does not mind the same kind of meat two days running, only the identical recipe', () => {
+    // Aaa (beef) is first alphabetically and has slightly more protein than Zed (chicken), so it wins once the kind is not penalised.
     const before = candidate(recipe('Beef pie', [line('Ground beef (80/20)', 600)]))
     const aaa = candidate(recipe('Aaa beef', [line('Beef chuck roast', 600)]))
     const zed = candidate(recipe('Zed chicken', [line('Chicken thigh', 600)]))
     expect(aaa.perServing.protein).toBeGreaterThan(zed.perServing.protein)
     const plan = suggestPlan({ ...base, candidates: [before, aaa, zed], days: [days[1]], slots: ['dinner'], existing: [entry(days[0], 'dinner', before.recipe.id)] })
-    expect(plan[0].recipeId).toBe(zed.recipe.id)
-    // and with no beef just before, the beef dish is fine again
-    expect(suggestPlan({ ...base, candidates: [before, aaa, zed], days: [days[1]], slots: ['dinner'] })[0].recipeId).toBe(aaa.recipe.id)
+    expect(plan[0].recipeId).toBe(aaa.recipe.id)
+    // the identical recipe just before is still avoided
+    const same = suggestPlan({ ...base, candidates: [aaa, zed], days: [days[1]], slots: ['dinner'], existing: [entry(days[0], 'dinner', aaa.recipe.id)] })
+    expect(same[0].recipeId).toBe(zed.recipe.id)
   })
 
   it('leans away from a recipe with a Light-sensitivity warning, all else equal', () => {
