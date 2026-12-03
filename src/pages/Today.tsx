@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useLiveQuery } from '../api/liveQuery'
-import { Apple, CalendarDays, Check, ChefHat, ShoppingBasket, TriangleAlert } from 'lucide-react'
+import { Apple, CalendarDays, Check, ChefHat, ChevronLeft, ChevronRight, ShoppingBasket, TriangleAlert } from 'lucide-react'
+import { addDays } from '../lib/expiry'
 import FoodsSheet from '../components/FoodsSheet'
 import TimeSelect from '../components/TimeSelect'
 import { db } from '../db'
@@ -14,10 +15,14 @@ import {
   cookSessions,
   dayTotals,
   foodsAsRecipe,
+  cookOf,
+  cookStartedBy,
   foodsTitle,
   isFoodsMeal,
   isLeftover,
   mealNutrition,
+  shortServings,
+  uneatenServings,
   type PerServing,
 } from '../lib/plan'
 import { suitsSlot, type Candidate } from '../lib/planner'
@@ -25,7 +30,7 @@ import { markMade, removeMeal, setEatingOut, setFoods, setTimes, unmarkMade, upd
 import { formatServings } from '../lib/scaling'
 import { assignToTrips, buildShoppingList, missingWithNoTrip } from '../lib/shopping'
 import { formatTime, slotOrder } from '../lib/times'
-import { itemsToUseSoon, todaysMeals } from '../lib/today'
+import { dayLabel, itemsToUseSoon, todaysMeals } from '../lib/today'
 import { tripPosition } from '../lib/trips'
 import { useRecipeRows } from '../lib/useRecipeRows'
 import type { MealPlanEntry, MealSlot } from '../types'
@@ -44,11 +49,15 @@ export default function Today() {
   // the meal you are adding plain foods to (or whose foods you are changing), and whether its time has come (so it is
   // likely already eaten)
   const [foodsFor, setFoodsFor] = useState<{ slot: MealSlot; eaten: boolean; entry?: MealPlanEntry } | null>(null)
+  // how many days from today the meals, totals and trips are shown for (the arrows change it)
+  const [dayOffset, setDayOffset] = useState(0)
   useEffect(() => {
     const timer = window.setInterval(() => setNow(new Date()), 60_000)
     return () => window.clearInterval(timer)
   }, [])
   const today = todayIso(now)
+  const viewDate = addDays(today, dayOffset)
+  const viewingToday = dayOffset === 0
   const settings = kitchen?.data.settings
 
   const perServing = useMemo(
@@ -87,11 +96,17 @@ export default function Today() {
 
   if (!kitchen || !entries || !pantry || !trips || !settings) return <p className="muted">Loading…</p>
 
-  const meals = todaysMeals(entries, today, settings.planSlots ?? ['lunch', 'dinner'], settings.mealTimes, now.getHours() * 60 + now.getMinutes())
-  const totals = dayTotals(entries, today, perServing, kitchen.data.byId)
+  const meals = todaysMeals(
+    entries,
+    viewDate,
+    settings.planSlots ?? ['lunch', 'dinner'],
+    settings.mealTimes,
+    viewingToday ? now.getHours() * 60 + now.getMinutes() : null,
+  )
+  const totals = dayTotals(entries, viewDate, perServing, kitchen.data.byId)
   const planned = meals.filter((m) => m.entry).length
   const soon = itemsToUseSoon(pantry, today)
-  const todaysTrips = trips.filter((t) => t.date === today).sort((a, b) => a.time.localeCompare(b.time))
+  const todaysTrips = trips.filter((t) => t.date === viewDate).sort((a, b) => a.time.localeCompare(b.time))
   const order = slotOrder(settings.mealTimes)
   const format = settings.timeFormat
 
@@ -134,6 +149,10 @@ export default function Today() {
     const { entry } = m
     const row = entry?.recipeId != null ? kitchen.recipeById.get(entry.recipeId) : undefined
     const leftover = !!entry && isLeftover(entry, sessions)
+    const cook = row && entry && !leftover ? cookStartedBy(entry, sessions) : undefined
+    const spare = row && cook ? uneatenServings(cook, row.recipe) : 0
+    const cookOfMeal = row && entry ? cookOf(entry, sessions) : undefined
+    const notMade = row && cookOfMeal ? shortServings(cookOfMeal, row.recipe) : 0
     const foodsMeal = isFoodsMeal(entry)
     const eatenNotMade = leftover || entry?.constraint === 'leftovers' || foodsMeal
     return (
@@ -190,6 +209,16 @@ export default function Today() {
               {!eatenNotMade && <span>{row.recipe.estMinutes} min</span>}
             </span>
             {!m.made && eatenNotMade && <span className="today-cook">Leftovers, nothing to cook</span>}
+            {spare > 0 && (
+              <span className="today-spare" role="status">
+                <TriangleAlert size={16} aria-hidden /> Makes {formatServings(row.recipe.servings)} servings, {formatServings(spare)} not planned. Plan them as leftovers.
+              </span>
+            )}
+            {notMade > 0 && cookOfMeal && (
+              <span className="today-spare" role="status">
+                <TriangleAlert size={16} aria-hidden /> Not enough made: {formatServings(row.recipe.servings)} servings, {formatServings(cookOfMeal.servings)} planned from it. Raise the servings or remove a leftover.
+              </span>
+            )}
             <span className="today-links">
               {madeControls(
                 entry,
@@ -209,10 +238,9 @@ export default function Today() {
             </span>
           </div>
         ) : entry?.constraint === 'out' ? (
-          <div className="today-body">
-            <span className="today-title plain">Eating out</span>
+          <div className="today-body out-bar">
             {entry.id != null && <EatingOutNumbers key={entry.id} id={entry.id} kcal={entry.outKcal} protein={entry.outProtein} />}
-            <span className="today-links">{removeButton(m)}</span>
+            {removeButton(m)}
           </div>
         ) : entry?.constraint ? (
           <div className="today-body">
@@ -253,9 +281,25 @@ export default function Today() {
   return (
     <section>
       <header className="page-head">
-        <h1>Today</h1>
-        <p className="summary">{longDate(today)}</p>
+        <h1>{dayLabel(dayOffset)}</h1>
+        <p className="summary">{longDate(viewDate)}</p>
       </header>
+
+      <div className="week-nav">
+        <button className="icon-btn" aria-label="Previous day" onClick={() => setDayOffset((d) => d - 1)}>
+          <ChevronLeft size={24} aria-hidden />
+        </button>
+        <span className="week-mid">
+          {!viewingToday && (
+            <button className="btn-quiet" onClick={() => setDayOffset(0)}>
+              Back to today
+            </button>
+          )}
+        </span>
+        <button className="icon-btn" aria-label="Next day" onClick={() => setDayOffset((d) => d + 1)}>
+          <ChevronRight size={24} aria-hidden />
+        </button>
+      </div>
 
       {missing.length > 0 && (
         <div className="today-warning" role="alert">
@@ -304,7 +348,7 @@ export default function Today() {
 
       <div className="block-head">
         <h2>Meals</h2>
-        {planned === 0 && <p>Nothing is planned for today yet.</p>}
+        {planned === 0 && <p>Nothing is planned for {viewingToday ? 'today' : 'this day'} yet.</p>}
       </div>
       {meals.length > 0 ? (
         <ul className="today-list">{meals.map(mealCard)}</ul>
@@ -313,7 +357,7 @@ export default function Today() {
       )}
       {planned === 0 && (
         <Link to="/plan" className="btn-primary today-cta">
-          <CalendarDays size={20} aria-hidden /> Plan today
+          <CalendarDays size={20} aria-hidden /> {viewingToday ? 'Plan today' : 'Plan this day'}
         </Link>
       )}
 
@@ -431,42 +475,57 @@ export default function Today() {
  * counts as nothing towards the day.
  */
 function EatingOutNumbers({ id, kcal, protein }: { id: number; kcal?: number; protein?: number }) {
+  const [open, setOpen] = useState(false)
   const [values, setValues] = useState({ kcal: kcal == null ? '' : String(kcal), protein: protein == null ? '' : String(protein) })
   const save = (next: typeof values) => {
     setValues(next)
     const num = (v: string) => (v.trim() !== '' && Number(v) >= 0 ? Number(v) : undefined)
     setEatingOut(id, { kcal: num(next.kcal), protein: num(next.protein) })
   }
+  const hasNumbers = kcal != null || protein != null
   return (
-    <span className="out-numbers">
-      <label>
-        <input
-          className="input"
-          type="number"
-          inputMode="decimal"
-          min="0"
-          step="any"
-          placeholder="?"
-          aria-label="Calories eating out"
-          value={values.kcal}
-          onChange={(e) => save({ ...values, kcal: e.target.value })}
-        />{' '}
-        kcal
-      </label>
-      <label>
-        <input
-          className="input"
-          type="number"
-          inputMode="decimal"
-          min="0"
-          step="any"
-          placeholder="?"
-          aria-label="Protein eating out"
-          value={values.protein}
-          onChange={(e) => save({ ...values, protein: e.target.value })}
-        />{' '}
-        g protein
-      </label>
-    </span>
+    <>
+      <button type="button" className="btn-quiet" aria-expanded={open} onClick={() => setOpen(!open)}>
+        {open ? 'Done' : hasNumbers ? 'Edit nutrition' : 'Add nutrition'}
+      </button>
+      <span className="today-title plain">Eating out</span>
+      {open ? (
+        <span className="out-numbers">
+          <label>
+            <input
+              className="input"
+              type="number"
+              inputMode="decimal"
+              min="0"
+              step="any"
+              aria-label="Calories eating out"
+              value={values.kcal}
+              onChange={(e) => save({ ...values, kcal: e.target.value })}
+            />{' '}
+            kcal
+          </label>
+          <label>
+            <input
+              className="input"
+              type="number"
+              inputMode="decimal"
+              min="0"
+              step="any"
+              aria-label="Protein eating out"
+              value={values.protein}
+              onChange={(e) => save({ ...values, protein: e.target.value })}
+            />{' '}
+            g protein
+          </label>
+        </span>
+      ) : (
+        hasNumbers && (
+          <span className="r-nums">
+            {kcal != null && <span>{Math.round(kcal)} kcal</span>}
+            {protein != null && <span>{Math.round(protein)} g protein</span>}
+          </span>
+        )
+      )}
+    </>
   )
 }

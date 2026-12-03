@@ -82,7 +82,7 @@
   "usdaId": 171098
  },
  {
-  "name": "Ground beef (80/20)",
+  "name": "Ground beef",
   "aliases": [
    "hamburger",
    "mince",
@@ -100,23 +100,6 @@
   "proteinPer100g": 17.2,
   "sensitivity": "safe",
   "usdaId": 174036
- },
- {
-  "name": "Ground beef (93/7)",
-  "aliases": [
-   "lean beef",
-   "lean ground beef"
-  ],
-  "category": "meat",
-  "tags": [],
-  "shelfLifeDays": {
-   "fridge": 3,
-   "freezer": 270
-  },
-  "kcalPer100g": 152,
-  "proteinPer100g": 20.9,
-  "sensitivity": "safe",
-  "usdaId": 173110
  },
  {
   "name": "Beef sirloin steak",

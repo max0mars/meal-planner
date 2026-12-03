@@ -191,7 +191,7 @@ describe('adding a food in the middle of a recipe', () => {
 describe('adding a food while adding groceries', () => {
   it('adds the food and goes straight on to quantity and storage', async () => {
     open('/pantry')
-    fireEvent.click(await screen.findByRole('button', { name: /Add groceries/ }))
+    fireEvent.click(await screen.findByRole('button', { name: /Add items/ }))
     fireEvent.change(screen.getByLabelText('What did you buy?'), { target: { value: 'zzz oat bar' } })
     fireEvent.click(await screen.findByRole('button', { name: /Add “zzz oat bar” as a new food/ }))
     type('Name', 'Oat bar')

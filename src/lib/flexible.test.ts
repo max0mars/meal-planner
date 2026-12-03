@@ -16,7 +16,7 @@ const stock = (food: string, qty: number, expiresOn = '2099-01-01'): PantryItem 
   ingredientId: id(food), qty, unit: 'g', purchasedOn: '2026-01-01', expiresOn, location: 'fridge',
 })
 
-const meat = line('Ground beef (80/20)', 450, { anyCategory: 'meat', label: 'Meat' })
+const meat = line('Ground beef', 450, { anyCategory: 'meat', label: 'Meat' })
 const pasta = line('Wheat pasta', 340, { anyOf: [id('Whole wheat pasta'), id('Gluten-free pasta')], label: 'Pasta' })
 const onion: RecipeIngredient = { ingredientId: id('Onion'), qty: 1, unit: 'piece', optional: true }
 const recipe = { servings: 4, servingsPerMeal: 1, ingredients: [meat, pasta, onion] }
@@ -25,7 +25,7 @@ describe('flexible recipes', () => {
   it('lists every food a line can be: the default, then listed foods, then the rest of the category', () => {
     expect(candidatesFor(pasta, byId).map((f) => f.name)).toEqual(['Wheat pasta', 'Whole wheat pasta', 'Gluten-free pasta'])
     const meats = candidatesFor(meat, byId)
-    expect(meats[0].name).toBe('Ground beef (80/20)')
+    expect(meats[0].name).toBe('Ground beef')
     expect(meats.every((f) => f.category === 'meat')).toBe(true)
     expect(meats.length).toBe(all.filter((f) => f.category === 'meat').length)
   })
@@ -46,7 +46,7 @@ describe('flexible recipes', () => {
 
   it('uses the defaults when nothing else matters', () => {
     const { recipe: r, dropped } = resolveRecipe(recipe, { byId, levels: levels() })
-    expect(r.ingredients.map((l) => name(l.ingredientId))).toEqual(['Ground beef (80/20)', 'Wheat pasta', 'Onion'])
+    expect(r.ingredients.map((l) => name(l.ingredientId))).toEqual(['Ground beef', 'Wheat pasta', 'Onion'])
     expect(dropped).toEqual([])
   })
 
@@ -85,13 +85,13 @@ describe('flexible recipes', () => {
   it('leaves out an optional food you make the recipe without, whatever your sensitivities', () => {
     const without = { ...recipe, ingredients: [meat, pasta, { ...onion, leftOut: true }] }
     const { recipe: r, dropped } = resolveRecipe(without, { byId, levels: levels() })
-    expect(r.ingredients.map((l) => name(l.ingredientId))).toEqual(['Ground beef (80/20)', 'Wheat pasta'])
+    expect(r.ingredients.map((l) => name(l.ingredientId))).toEqual(['Ground beef', 'Wheat pasta'])
     expect(dropped.map((d) => [d.food.name, d.chosen, d.index])).toEqual([['Onion', true, 2]])
     expect(setOptionalUse(setOptionalUse(onion, false), true)).toEqual(onion)
   })
 
   it('does not count an optional food you do not have as missing from the pantry', () => {
-    const pantry = [stock('Ground beef (80/20)', 500), stock('Wheat pasta', 500)]
+    const pantry = [stock('Ground beef', 500), stock('Wheat pasta', 500)]
     const match = pantryMatch(recipe, pantry, byId, '2026-11-25', '2026-11-25')
     expect(match.missing).toEqual([])
     expect(match.total).toBe(2)

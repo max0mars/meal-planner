@@ -1,7 +1,13 @@
 import { describe, expect, it } from 'vitest'
 import { DEFAULT_SETTINGS } from '../db'
 import type { MealPlanEntry, PantryItem } from '../types'
-import { itemsToUseSoon, todaysMeals } from './today'
+import { dayLabel, itemsToUseSoon, todaysMeals } from './today'
+
+describe('dayLabel', () => {
+  it('names the days next to today, and says previous or upcoming beyond them', () => {
+    expect([-3, -2, -1, 0, 1, 2, 9].map(dayLabel)).toEqual(['Previous day', 'Previous day', 'Yesterday', 'Today', 'Tomorrow', 'Upcoming day', 'Upcoming day'])
+  })
+})
 
 const TIMES = DEFAULT_SETTINGS.mealTimes! // breakfast 08:00, lunch 12:30, dinner 18:30, snack 15:30
 const DAY = '2026-11-21'

@@ -12,6 +12,12 @@ const BACKFILL_FIELDS = ['gramsPerPiece', 'gramsPerMl', 'tags', 'shelfLifeDays']
  */
 export async function seedIfEmpty(database: MealPlannerDB = db): Promise<void> {
   await ensureSettings(database)
+  // Installs from before the rename have the food as "Ground beef (80/20)". Rename their own row (keeping its id), so the
+  // seed does not add a second one beside it.
+  const oldBeef = await database.ingredients.where('name').equals('Ground beef (80/20)').first()
+  if (oldBeef && !oldBeef.custom && !(await database.ingredients.where('name').equals('Ground beef').first())) {
+    await database.ingredients.update(oldBeef.id!, { name: 'Ground beef' })
+  }
   const { default: seed } = await import('../data/ingredients.seed.json')
   const existing = new Map((await database.ingredients.toArray()).map((i) => [i.name, i]))
 

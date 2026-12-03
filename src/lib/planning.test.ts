@@ -321,7 +321,7 @@ describe('suggesting a plan', () => {
 
   it('does not mind the same kind of meat two days running, only the identical recipe', () => {
     // Aaa (beef) is first alphabetically and has slightly more protein than Zed (chicken), so it wins once the kind is not penalised.
-    const before = candidate(recipe('Beef pie', [line('Ground beef (80/20)', 600)]))
+    const before = candidate(recipe('Beef pie', [line('Ground beef', 600)]))
     const aaa = candidate(recipe('Aaa beef', [line('Beef chuck roast', 600)]))
     const zed = candidate(recipe('Zed chicken', [line('Chicken thigh', 600)]))
     expect(aaa.perServing.protein).toBeGreaterThan(zed.perServing.protein)

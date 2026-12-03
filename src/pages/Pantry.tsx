@@ -177,7 +177,7 @@ export default function Pantry() {
       {!adding && (
         <button className="fab" onClick={() => setAdding(true)}>
           <Plus size={24} aria-hidden />
-          Add groceries
+          Add items
         </button>
       )}
     </section>

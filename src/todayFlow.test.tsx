@@ -226,6 +226,10 @@ describe('the Today screen', () => {
     await waitFor(() => expect(cards().length).toBeGreaterThan(0))
     const dinner = () => cards().find((c) => within(c).queryByText('Dinner'))!
     expect(within(dinner()).getByText('Eating out')).toBeTruthy()
+    // nothing about nutrition until asked for
+    expect(within(dinner()).queryByLabelText('Calories eating out')).toBeNull()
+    expect(within(dinner()).queryByText(/kcal/)).toBeNull()
+    fireEvent.click(within(dinner()).getByRole('button', { name: 'Add nutrition' }))
     const kcal = within(dinner()).getByLabelText('Calories eating out') as HTMLInputElement
     expect(kcal.value).toBe('') // not known yet: counts as nothing
     expect(document.querySelector('.today-totals')!.textContent).toMatch(/^0 of /)
@@ -454,33 +458,82 @@ describe('the Today screen', () => {
     await db.trips.add({ date: addDays(TODAY, 1), after: 'start', time: '09:00' }) // tomorrow: not shown
     open()
     expect(await screen.findByText('Groceries today')).toBeTruthy()
-    expect((screen.getByRole('combobox', { name: 'Grocery trip time' }) as HTMLSelectElement).value).toBe('11:00')
+    expect(screen.getByRole('button', { name: 'Grocery trip time' }).textContent).toBe('11:00 AM')
     expect(screen.getByText(/, before lunch/)).toBeTruthy()
     expect(screen.getByText('big shop')).toBeTruthy()
-    expect(screen.getAllByRole('combobox', { name: 'Grocery trip time' })).toHaveLength(1) // tomorrow's trip is not shown
+    expect(screen.getAllByRole('button', { name: 'Grocery trip time' })).toHaveLength(1) // tomorrow's trip is not shown
     expect(screen.getByRole('link', { name: /Open the shopping list|things? to buy/ }).getAttribute('href')).toBe('/shopping')
   })
 
-  it('changes a grocery trip time from a half-hour dropdown', async () => {
+  it('changes a grocery trip time from a menu of the day, opening on the chosen time', async () => {
     const id = (await db.trips.add({ date: TODAY, after: 'start', time: '11:00' })) as number
     open()
-    const pick = (await screen.findByRole('combobox', { name: 'Grocery trip time' })) as HTMLSelectElement
-    expect(pick.options).toHaveLength(48)
-    expect(pick.options[1].value).toBe('00:30')
-    fireEvent.change(pick, { target: { value: '10:30' } })
+    fireEvent.click(await screen.findByRole('button', { name: 'Grocery trip time' }))
+    const options = screen.getAllByRole('option')
+    expect(options).toHaveLength(48)
+    expect(options[22].textContent).toBe('11:00 AM')
+    expect(options[22].getAttribute('aria-selected')).toBe('true')
+    expect(screen.getByRole('listbox', { name: 'Grocery trip time' }).querySelectorAll('.time-menu-blank').length).toBe(4)
+    fireEvent.click(screen.getByRole('option', { name: '10:30 AM' }))
     await waitFor(async () => expect((await db.trips.get(id))?.time).toBe('10:30'))
+    expect(screen.queryAllByRole('option')).toHaveLength(0) // closes once picked
   })
 
-  it('changes when you eat a planned meal from a half-hour dropdown, and keeps an off-the-half-hour time listed', async () => {
+  it('changes when you eat a planned meal from the menu, and keeps an off-the-half-hour time listed', async () => {
     const chicken = await chickenAndRice()
     const id = (await meal('dinner', chicken, { eatAt: '18:45' })) as number
     open()
-    const pick = (await screen.findByRole('combobox', { name: 'Dinner time' })) as HTMLSelectElement
-    expect(pick.value).toBe('18:45')
-    expect(pick.options).toHaveLength(49)
-    fireEvent.change(pick, { target: { value: '19:30' } })
+    fireEvent.click(await screen.findByRole('button', { name: 'Dinner time' }))
+    expect(screen.getByRole('button', { name: 'Dinner time' }).textContent).toBe('6:45 PM')
+    const options = screen.getAllByRole('option')
+    expect(options).toHaveLength(49) // the whole day, plus the 6:45 that is not on the half hour
+    expect(options.find((o) => o.getAttribute('aria-selected') === 'true')?.textContent).toBe('6:45 PM')
+    fireEvent.click(screen.getByRole('option', { name: '7:30 PM' }))
     await waitFor(async () => expect((await db.mealPlan.get(id))?.eatAt).toBe('19:30'))
+  })
 
+  it('warns when a recipe makes more servings than are planned to eat, and not when they all are', async () => {
+    const chicken = await chickenAndRice() // makes 4 servings, one meal is 1
+    const id = (await meal('dinner', chicken)) as number
+    open()
+    await waitFor(() => expect(cards().length).toBeGreaterThan(0))
+    const dinner = () => cards().find((c) => within(c).queryByText('Dinner'))!
+    expect(within(dinner()).getByRole('status').textContent).toContain('Makes 4 servings, 3 not planned. Plan them as leftovers.')
+    // the rest is eaten as well: no warning
+    await db.mealPlan.update(id, { servingsPlanned: 4 })
+    await waitFor(() => expect(within(dinner()).queryByRole('status')).toBeNull())
+  })
+
+  it('warns when the leftovers planned from a cook need more than the recipe makes', async () => {
+    const chicken = await chickenAndRice() // makes 4 servings
+    const lunchId = (await meal('lunch', chicken, { servingsPlanned: 3 })) as number
+    await meal('dinner', chicken, { constraint: 'leftovers', servingsPlanned: 2 }) // 3 + 2 = 5 from a 4-serving cook
+    open()
+    await waitFor(() => expect(cards().length).toBeGreaterThan(0))
+    const card = (slot: string) => cards().find((c) => within(c).queryByText(slot))!
+    expect(within(card('Dinner')).getByRole('status').textContent).toContain('Not enough made: 4 servings, 5 planned from it.')
+    expect(within(card('Lunch')).getByRole('status').textContent).toContain('Not enough made')
+    // enough made: no warning
+    await db.mealPlan.update(lunchId, { servingsPlanned: 2 })
+    await waitFor(() => expect(within(card('Dinner')).queryByRole('status')).toBeNull())
+  })
+
+  it('steps through other days with the arrows, and goes back to today', async () => {
+    const chicken = await chickenAndRice()
+    await db.mealPlan.add({ date: addDays(TODAY, 1), slot: 'dinner', recipeId: chicken, servingsPlanned: 1, status: 'planned' })
+    open()
+    await waitFor(() => expect(cards().length).toBeGreaterThan(0))
+    expect(cards().some((c) => c.textContent?.includes('Chicken and rice'))).toBe(false) // nothing for today
+    expect(screen.queryByRole('button', { name: 'Back to today' })).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Next day' }))
+    await waitFor(() => expect(cards().some((c) => c.textContent?.includes('Chicken and rice'))).toBe(true))
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Tomorrow')
+    expect(cards().find((c) => c.textContent?.includes('Chicken and rice'))!.className).not.toContain('next') // no next meal on another day
+    fireEvent.click(screen.getByRole('button', { name: 'Back to today' }))
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'Back to today' })).toBeNull())
+    fireEvent.click(screen.getByRole('button', { name: 'Previous day' }))
+    expect(cards().length).toBeGreaterThan(0)
+    expect(screen.getByRole('button', { name: 'Back to today' })).toBeTruthy()
   })
 
   it('has no grocery section when there is no trip today', async () => {

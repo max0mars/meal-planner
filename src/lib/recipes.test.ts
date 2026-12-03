@@ -556,7 +556,7 @@ describe('recipe filters: beef, chicken, fish, pork, vegetarian and search', () 
 
   it('sorts by the main ingredient, using the ingredients themselves', async () => {
     expect(await kinds(['Beef chuck roast', 'Onion'])).toEqual(['beef'])
-    expect(await kinds(['Ground beef (80/20)'])).toEqual(['beef'])
+    expect(await kinds(['Ground beef'])).toEqual(['beef'])
     expect(await kinds(['Chicken breast', 'White rice'])).toEqual(['chicken'])
     expect(await kinds(['Chicken thigh'])).toEqual(['chicken'])
     expect(await kinds(['Salmon', 'Potato'])).toEqual(['fish'])
@@ -621,7 +621,7 @@ describe('recipe filters: beef, chicken, fish, pork, vegetarian and search', () 
     })
 
     it('does not match half-words of other names, or ingredients that are not there', async () => {
-      const beefRecipe = { title: 'Burgers', category: 'Beef', ingredients: [line('Ground beef (80/20)', 400)] }
+      const beefRecipe = { title: 'Burgers', category: 'Beef', ingredients: [line('Ground beef', 400)] }
       expect(await hit('ham', beefRecipe)).toBe(false) // an alias of ground beef starts with "ham"
       expect(await hit('salmon')).toBe(false)
       expect(await hit('')).toBe(true)

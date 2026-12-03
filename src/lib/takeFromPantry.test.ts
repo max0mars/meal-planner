@@ -32,8 +32,8 @@ describe('taking what a meal used out of the pantry', () => {
   })
 
   it('scales to the servings cooked, leftovers included', () => {
-    const beef = item('Ground beef (80/20)', 1000, 'g')
-    const recipe = { servings: 4, ingredients: [line('Ground beef (80/20)', 400)] }
+    const beef = item('Ground beef', 1000, 'g')
+    const recipe = { servings: 4, ingredients: [line('Ground beef', 400)] }
     expect(takeFromPantry(recipe, 6, [beef], byId, TODAY).changes[0].qty).toBe(400)
   })
 

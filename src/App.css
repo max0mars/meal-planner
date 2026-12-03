@@ -605,7 +605,6 @@ textarea.input { resize: vertical; line-height: 1.5; }
   border: 1px solid var(--line); border-left: 6px solid var(--brand); border-radius: var(--radius-sm); background: var(--bg);
 }
 .today-trip, .today-idea { grid-template-columns: 24px minmax(0, 1fr); border-left-style: dashed; color: var(--muted); }
-.today-meal.past { border-left-color: var(--line); opacity: 0.65; }
 .today-meal.next { background: var(--surface); box-shadow: var(--shadow); }
 .today-when { display: grid; gap: 4px; align-content: start; justify-items: start; }
 .today-time { font-weight: var(--w-bold); color: var(--ink); line-height: 1.2; }
@@ -617,6 +616,17 @@ textarea.input { resize: vertical; line-height: 1.5; }
 .time-select:hover { border-bottom-color: var(--brand); }
 .time-select:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
 .time-select option { color: initial; font-weight: normal; }
+.time-wrap { position: relative; display: inline-block; max-width: 100%; }
+.time-menu {
+  position: absolute; top: 100%; left: 0; z-index: 30; margin-top: 4px; min-width: 100%; width: max-content;
+  display: flex; flex-direction: column; max-height: 180px; overflow-y: auto; overscroll-behavior: contain;
+  background: var(--surface); border: 1px solid var(--line); border-radius: 8px; box-shadow: 0 6px 18px rgb(0 0 0 / 0.18);
+}
+.time-menu > * { display: block; height: 36px; box-sizing: border-box; padding: 0 16px; line-height: 36px; font: inherit; color: var(--ink); white-space: nowrap; }
+.time-menu button { border: 0; background: none; text-align: left; cursor: pointer; }
+.time-menu button:hover, .time-menu button:focus-visible { background: var(--bg); outline: none; }
+.time-menu button.on { color: var(--brand); font-weight: var(--w-bold); }
+.time-menu-blank { visibility: hidden; }
 .today-slot { color: var(--muted); font-size: var(--t-small); }
 .today-tag { padding: 0 8px; border: 1px solid var(--line); border-radius: 999px; color: var(--muted); font-size: var(--t-small); }
 .today-tag.next { border-color: var(--brand); color: var(--brand); font-weight: var(--w-medium); }
@@ -624,6 +634,7 @@ textarea.input { resize: vertical; line-height: 1.5; }
 .today-title { font-weight: var(--w-medium); color: var(--ink); text-decoration: none; line-height: 1.25; overflow-wrap: anywhere; }
 a.today-title:hover { text-decoration: underline; }
 .today-title.plain.muted { color: var(--muted); }
+.today-spare { justify-self: start; display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 8px; background: var(--light-tint); color: var(--light-ink); font-size: var(--t-small); }
 .today-cook { color: var(--muted); font-size: var(--t-small); }
 .today-soon { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 12px 16px; border: 1px solid var(--line); border-radius: var(--radius-sm); }
 .today-soon-name { display: grid; font-weight: var(--w-medium); min-width: 0; overflow-wrap: anywhere; }
@@ -716,7 +727,7 @@ a.today-title:hover { text-decoration: underline; }
 /* a meal you have made, on Today */
 .today-made { justify-self: start; margin-top: 8px; }
 .today-undo { justify-self: start; padding-left: 0; }
-.today-meal.made { border-left-color: var(--line); background: var(--bg); box-shadow: none; }
+.today-meal.made { border-left-color: var(--line); background: var(--bg); box-shadow: none; opacity: 0.65; }
 .today-meal.made .today-title { color: var(--muted); }
 .today-tag.made { display: inline-flex; align-items: center; gap: 4px; border-color: var(--brand); color: var(--brand); font-weight: var(--w-medium); }
 
@@ -737,7 +748,9 @@ a.today-title:hover { text-decoration: underline; }
 .borrow .hint { margin: 0 0 4px; }
 .today-remove { padding-left: 0; }
 
-/* eating out: type in its calories and protein */
+/* eating out: a small bar; nutrition is typed in only when asked for */
+.today-body.out-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
+.today-body.out-bar > .today-remove { margin-left: auto; }
 .out-numbers { display: flex; flex-wrap: wrap; gap: 8px 16px; color: var(--muted); font-size: var(--t-small); }
 .out-numbers label { display: inline-flex; align-items: center; gap: 4px; }
 .out-numbers .input { width: 88px; min-height: 40px; padding: 0 8px; }

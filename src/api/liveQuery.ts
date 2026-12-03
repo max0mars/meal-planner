@@ -9,6 +9,15 @@ export function notifyChange(): void {
   for (const listener of [...listeners]) listener()
 }
 
+/**
+ * Reruns every live query on a timer, so changes made somewhere else (such as Claude, through the connector) show up
+ * without a reload. Returns a function that stops it.
+ */
+export function startAutoRefresh(everyMs = 30_000): () => void {
+  const timer = window.setInterval(notifyChange, everyMs)
+  return () => window.clearInterval(timer)
+}
+
 function subscribe(listener: Listener): () => void {
   listeners.add(listener)
   return () => {

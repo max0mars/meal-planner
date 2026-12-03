@@ -201,7 +201,7 @@ export const SEED_FIXES: SeedFix[] = [
     now: [g('Apple', 500), g('Potato', 500), g('Gouda', 250), g('Sesame seeds', 200)],
     add: [pc('Onion', 1), tbsp('Butter', 1)], drop: ['Cinnamon', 'Maple syrup'] },
   { seedId: 'themealdb:53055', title: 'Cevapi Sausages', why: 'The page uses 450 g ground beef and 270 g ground pork, not a chuck roast and a pork loin. It publishes 571 kcal.',
-    was: [g('Beef chuck roast', 500), g('Pork loin', 250)], now: [g('Ground beef (80/20)', 450), g('Ground pork', 270)] },
+    was: [g('Beef chuck roast', 500), g('Pork loin', 250)], now: [g('Ground beef', 450), g('Ground pork', 270)] },
   { seedId: 'themealdb:53273', title: "Roast aubergine with goat's cheese & toasted flatbread", why: 'Twelve cherry tomatoes (about 200 g) were weighed as full-size tomatoes. The page publishes 339 kcal.',
     was: [pc('Tomato', 12)], now: [g('Tomato', 200)] },
   { seedId: 'themealdb:52840', title: 'Clam chowder', why: '1.5 kg of clams is their weight in the shell. About 700 g is meat. The page says 22 g protein a serving.',

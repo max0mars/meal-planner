@@ -16,17 +16,22 @@ import {
   SLOT_LABEL,
   SLOT_ORDER,
   cookSessions,
+  cookOf,
+  cookStartedBy,
   dayTotals,
   foodsTitle,
   isFoodsMeal,
   isLeftover,
   mealNutrition,
+  shortServings,
+  uneatenServings,
   weekDays,
   type PerServing,
 } from '../lib/plan'
 import { applyPlan, clearDays, dismissCookDeleted, removeMeal, removeTrip, saveTrip, setConstraint, setFoods, setMeal, updateFoods } from '../lib/planEdit'
 import { planWeek, type Unresolved } from '../lib/planner'
 import { assignToTrips, buildShoppingList, formatBuy, mealShortfalls } from '../lib/shopping'
+import { formatServings } from '../lib/scaling'
 import { defaultTripTime, eatTime, formatTime, passedSlots, slotOrder, toMinutes } from '../lib/times'
 import { tripPosition, type TripAfter } from '../lib/trips'
 import { useRecipeRows } from '../lib/useRecipeRows'
@@ -311,6 +316,14 @@ export default function Plan() {
     const row = entry?.recipeId != null ? kitchen.recipeById.get(entry.recipeId) : undefined
     const leftover = !!entry && isLeftover(entry, sessions)
     const label = SLOT_LABEL[slot]
+    // a cook that makes more than is planned to eat from it: say so, and where the rest could go
+    const cook = row && entry && !leftover ? cookStartedBy(entry, sessions) : undefined
+    const spare = row && cook ? uneatenServings(cook, row.recipe) : 0
+    const spareText = row ? `Makes ${formatServings(row.recipe.servings)} servings, ${formatServings(spare)} not planned. Plan them as leftovers.` : ''
+    // the leftovers planned from this cook need more than it makes: this meal or its leftovers will come up short
+    const cookOfMeal = row && entry ? cookOf(entry, sessions) : undefined
+    const notMade = row && cookOfMeal ? shortServings(cookOfMeal, row.recipe) : 0
+    const notMadeText = row && cookOfMeal ? `Not enough made: ${formatServings(row.recipe.servings)} servings, ${formatServings(cookOfMeal.servings)} planned from it. Raise the servings or remove a leftover.` : ''
     const foods = isFoodsMeal(entry) ? { title: foodsTitle(entry.foods, kitchen.data.byId), kcal: mealNutrition(entry, perServing, kitchen.data.byId).kcal } : null
     let kind = 'open'
     let aria = `Add ${label.toLowerCase()}, ${weekday(date)}`
@@ -370,6 +383,16 @@ export default function Plan() {
           {short && (
             <span className="cell-short" role="status">
               <TriangleAlert size={14} aria-hidden /> {shortText}
+            </span>
+          )}
+          {spare > 0 && (
+            <span className="cell-short" role="status">
+              <TriangleAlert size={14} aria-hidden /> {spareText}
+            </span>
+          )}
+          {notMade > 0 && (
+            <span className="cell-short" role="status">
+              <TriangleAlert size={14} aria-hidden /> {notMadeText}
             </span>
           )}
         </button>

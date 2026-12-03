@@ -5,6 +5,7 @@ import '@fontsource-variable/schibsted-grotesk'
 import './index.css'
 import App from './App.tsx'
 import { getToken } from './api/client'
+import { startAutoRefresh } from './api/liveQuery'
 import ConnectScreen from './components/ConnectScreen'
 import { seedIfEmpty } from './lib/seed'
 import { moveAdhocRecipesToMeals } from './lib/planEdit'
@@ -31,7 +32,10 @@ function start() {
     .finally(renderApp)
 }
 
-// The data lives on the planner's server, so the first visit asks for the token.
+// The data lives on the planner's server, so the first visit asks for the token. Once connected, the screens refresh
+// every 30 seconds, so changes made elsewhere (such as by Claude) appear on their own.
+startAutoRefresh()
+
 if (getToken()) {
   start()
 } else {

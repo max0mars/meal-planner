@@ -18,14 +18,14 @@ export interface TodayMeal {
 /**
  * Today's meals in the order you eat them: the meals you plan (even if nothing is chosen yet) and any other meal that has
  * something planned. The first one whose time has not gone and that you have not made yet is "next". A skipped meal is left
- * out. Once every meal is past, there is no next.
+ * out. Once every meal is past, there is no next. With no `nowMinutes` (a day other than today) no meal is past or next.
  */
 export function todaysMeals(
   entries: MealPlanEntry[],
   date: string,
   planSlots: MealSlot[],
   mealTimes: NonNullable<Settings['mealTimes']>,
-  nowMinutes: number,
+  nowMinutes: number | null,
 ): TodayMeal[] {
   const day = entries.filter((e) => e.date === date && e.status !== 'skipped')
   const meals = SLOT_ORDER.filter((s) => planSlots.includes(s) || day.some((e) => e.slot === s)).map((slot) => {
@@ -34,8 +34,20 @@ export function todaysMeals(
   })
   meals.sort((a, b) => toMinutes(a.time) - toMinutes(b.time) || SLOT_ORDER.indexOf(a.slot) - SLOT_ORDER.indexOf(b.slot))
   const made = (m: (typeof meals)[number]) => m.entry?.status === 'cooked'
+  if (nowMinutes == null) return meals.map((m) => ({ ...m, made: made(m), state: 'later' as const }))
   const next = meals.findIndex((m) => toMinutes(m.time) >= nowMinutes && !made(m))
   return meals.map((m, i) => ({ ...m, made: made(m), state: next < 0 || i < next ? 'past' : i === next ? 'next' : 'later' }))
+}
+
+/**
+ * What to call a day that is `offset` days from today: "Yesterday", "Tomorrow", "Previous day" or "Upcoming day" beyond those,
+ * and "Today" for today itself.
+ */
+export function dayLabel(offset: number): string {
+  if (offset === 0) return 'Today'
+  if (offset === -1) return 'Yesterday'
+  if (offset === 1) return 'Tomorrow'
+  return offset < 0 ? 'Previous day' : 'Upcoming day'
 }
 
 /** Pantry food that is past its date or goes off within a few days, soonest first. */

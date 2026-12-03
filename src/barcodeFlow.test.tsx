@@ -253,7 +253,7 @@ describe('the camera', () => {
 describe('scanning from the pantry and from the add-food sheet', () => {
   const pantryAdd = async () => {
     open('/pantry')
-    fireEvent.click(await screen.findByRole('button', { name: /Add groceries/ }))
+    fireEvent.click(await screen.findByRole('button', { name: /Add items/ }))
     return screen.findByRole('button', { name: /Scan a barcode/ })
   }
 

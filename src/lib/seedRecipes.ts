@@ -18,8 +18,9 @@ import { SEED_FIXES, type FixLine } from './seedFixes'
  * 9: more corrections, for every recipe whose page publishes servings and nutrition.
  * 10: the first flexible recipe (meat sauce pasta: any meat, pasta and sauce, with optional onion and garlic).
  * 11: meat sauce pasta becomes one hearty meal (half a box of pasta, half a jar of sauce, 2 sausages, an onion).
+ * 12: ground beef is one food: the lean (93/7) food is folded into Ground beef wherever it was used.
  */
-export const BASELINE_RECIPES_VERSION = 11
+export const BASELINE_RECIPES_VERSION = 12
 
 /**
  * Starter recipes rewritten in a later release. A recipe is replaced (ingredients, servings, time and steps) only while
@@ -31,7 +32,7 @@ const REWRITTEN: { seedId: string; before: number; was: SeedLine[] }[] = [
     seedId: 'basic:meat-sauce-pasta',
     before: 11,
     was: [
-      { name: 'Ground beef (80/20)', qty: 450, unit: 'g', label: 'Meat', anyCategory: 'meat' },
+      { name: 'Ground beef', qty: 450, unit: 'g', label: 'Meat', anyCategory: 'meat' },
       { name: 'Wheat pasta', qty: 340, unit: 'g', label: 'Pasta', anyOf: ['Whole wheat pasta', 'Gluten-free pasta'] },
       { name: 'Tomato sauce', qty: 680, unit: 'g', label: 'Pasta sauce', anyOf: ['Canned tomatoes'] },
       { name: 'Onion', qty: 1, unit: 'piece', optional: true },
@@ -193,6 +194,42 @@ async function refreshFromSources(database: MealPlannerDB, seed: SeedRecipe[]) {
 }
 
 /**
+ * Ground beef is one food now. The lean (93/7) food is folded into Ground beef: every recipe line, flexible choice,
+ * pantry lot, meal of plain foods and pantry undo record that used it is pointed at the Ground beef food, then the lean one is
+ * removed. Nothing is lost, only the name changes. Does nothing when there is no lean food.
+ */
+async function mergeLeanBeef(database: MealPlannerDB): Promise<void> {
+  const lean = await database.ingredients.where('name').equals('Ground beef (93/7)').first()
+  const keep = await database.ingredients.where('name').equals('Ground beef').first()
+  if (!lean || !keep) return
+  const leanId = lean.id!
+  const keepId = keep.id!
+  const uses = (id: number | undefined) => id === leanId
+  // a recipe line, or a flexible line where the lean food is one of the choices
+  const mapLine = <T extends { ingredientId: number; anyOf?: number[] }>(l: T): T => ({
+    ...l,
+    ...(uses(l.ingredientId) ? { ingredientId: keepId } : {}),
+    ...(l.anyOf ? { anyOf: [...new Set(l.anyOf.map((i) => (i === leanId ? keepId : i)))] } : {}),
+  })
+
+  for (const r of await database.recipes.toArray()) {
+    if (!r.ingredients.some((l) => uses(l.ingredientId) || l.anyOf?.includes(leanId))) continue
+    await database.recipes.update(r.id!, { ingredients: r.ingredients.map(mapLine) as Recipe['ingredients'] })
+  }
+  for (const e of await database.mealPlan.toArray()) {
+    const foods = e.foods?.some((l) => uses(l.ingredientId)) ? e.foods.map(mapLine) : undefined
+    const undo = e.usedPantry?.some((u) => uses(u.before.ingredientId))
+      ? e.usedPantry!.map((u) => (uses(u.before.ingredientId) ? { ...u, before: { ...u.before, ingredientId: keepId } } : u))
+      : undefined
+    if (foods || undo) await database.mealPlan.update(e.id!, { ...(foods ? { foods } : {}), ...(undo ? { usedPantry: undo } : {}) })
+  }
+  for (const p of await database.pantryItems.toArray()) {
+    if (uses(p.ingredientId)) await database.pantryItems.update(p.id!, { ingredientId: keepId })
+  }
+  await database.ingredients.delete(leanId)
+}
+
+/**
  * Adds the baseline recipes (from TheMealDB) once per release. Ingredients are stored by name in the
  * seed file and looked up here, because database ids differ between installs. Every seedId ever added is
  * remembered, so a recipe you delete is never brought back, and one you edit is left alone: later releases
@@ -204,6 +241,8 @@ export async function seedBaselineRecipes(database: MealPlannerDB = db): Promise
 
   const { default: seedJson } = await import('../data/recipes.seed.json')
   const seed = seedJson as SeedRecipe[]
+  // before the foods are read below, so every later step sees one ground beef
+  if ((settings.baselineRecipesVersion ?? 0) < 12) await mergeLeanBeef(database)
   const ingredients = await database.ingredients.toArray()
   const idByName = new Map(ingredients.map((i) => [i.name, i.id!]))
   const byId = new Map(ingredients.map((i) => [i.id!, i]))

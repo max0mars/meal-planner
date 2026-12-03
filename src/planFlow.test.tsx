@@ -213,7 +213,7 @@ describe('the Plan screen', () => {
 
   it('filters the picker by dish type and by liked, and adjusts the numbers like the Recipes screen does', async () => {
     const { chicken } = await threeRecipes()
-    await addRecipe('Spaghetti bake', [line('Wheat pasta', 300), line('Ground beef (80/20)', 400)])
+    await addRecipe('Spaghetti bake', [line('Wheat pasta', 300), line('Ground beef', 400)])
     await db.recipes.update(chicken, { rating: 'like' })
     open('/plan')
     await addMeal(0, 'dinner')

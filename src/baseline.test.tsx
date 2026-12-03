@@ -31,6 +31,36 @@ describe('the baseline recipe set', () => {
     expect(await database.recipes.count()).toBe(added)
   })
 
+  it('renames an install\'s "Ground beef (80/20)" to "Ground beef" in place, so no second one is added', async () => {
+    const database = await freshDb()
+    const row = (await database.ingredients.where('name').equals('Ground beef').first())!
+    await database.ingredients.update(row.id!, { name: 'Ground beef (80/20)' })
+    await seedIfEmpty(database)
+    expect((await database.ingredients.where('name').equals('Ground beef').toArray()).map((i) => i.id)).toEqual([row.id])
+    expect(await database.ingredients.where('name').equals('Ground beef (80/20)').count()).toBe(0)
+  })
+
+  it('folds an install\'s lean ground beef into the Ground beef food: recipes, pantry and meals move, and the lean food goes', async () => {
+    const database = await freshDb()
+    await seedBaselineRecipes(database)
+    // an install from before ground beef was one food: a lean food exists and is used by the rice bowl and in the pantry
+    const keep = (await database.ingredients.where('name').equals('Ground beef').first())!
+    const { id: _id, ...rest } = keep
+    const leanId = (await database.ingredients.add({ ...rest, name: 'Ground beef (93/7)' })) as number
+    const bowl = (await database.recipes.where('title').equals('Ground beef rice bowl').first())!
+    await database.recipes.update(bowl.id!, { ingredients: bowl.ingredients.map((l) => (l.ingredientId === keep.id ? { ...l, ingredientId: leanId } : l)) })
+    const lot = (await database.pantryItems.add({ ingredientId: leanId, qty: 500, unit: 'g', purchasedOn: '2026-11-20', expiresOn: '2026-11-25', location: 'fridge' })) as number
+    await database.settings.update(1, { baselineRecipesVersion: 11 })
+
+    await seedBaselineRecipes(database)
+
+    expect(await database.ingredients.where('name').equals('Ground beef (93/7)').count()).toBe(0)
+    expect((await database.pantryItems.get(lot))?.ingredientId).toBe(keep.id)
+    expect((await database.recipes.get(bowl.id!))?.ingredients.some((l) => l.ingredientId === keep.id)).toBe(true)
+    expect((await database.recipes.get(bowl.id!))?.ingredients.some((l) => l.ingredientId === leanId)).toBe(false)
+    expect((await database.settings.get(1))?.baselineRecipesVersion).toBe(BASELINE_RECIPES_VERSION)
+  })
+
   it('adds every recipe in the file, since all their foods exist', async () => {
     const database = await freshDb()
     expect(await seedBaselineRecipes(database)).toBe(recipeSeed.length)
@@ -90,7 +120,7 @@ describe('the baseline recipe set', () => {
       const byName = new Map((await database.ingredients.toArray()).map((i) => [i.name, i.id!]))
       const id = (n: string) => byName.get(n)!
       let first: RecipeIngredient[] = [
-        { ingredientId: id('Ground beef (80/20)'), qty: 450, unit: 'g', label: 'Meat', anyCategory: 'meat' },
+        { ingredientId: id('Ground beef'), qty: 450, unit: 'g', label: 'Meat', anyCategory: 'meat' },
         { ingredientId: id('Wheat pasta'), qty: 340, unit: 'g', label: 'Pasta', anyOf: [id('Whole wheat pasta'), id('Gluten-free pasta')] },
         { ingredientId: id('Tomato sauce'), qty: 680, unit: 'g', label: 'Pasta sauce', anyOf: [id('Canned tomatoes')] },
         { ingredientId: id('Onion'), qty: 1, unit: 'piece', optional: true },

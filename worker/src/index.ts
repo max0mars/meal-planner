@@ -1,6 +1,8 @@
 import { handleCommit, handleData, handleRestore } from './data'
+import { authorize, authorizationServerMetadata, isSignedIn, protectedResourceMetadata, registerClient, token, type OAuthEnv } from './oauth'
+import { handleMcp } from './mcp'
 
-export interface Env {
+export interface Env extends OAuthEnv {
   DB: D1Database
   /** Set with `wrangler secret put API_TOKEN`. Every request must send it as `Authorization: Bearer <token>`. */
   API_TOKEN: string
@@ -53,9 +55,30 @@ export default {
 } satisfies ExportedHandler<Env>
 
 async function route(request: Request, env: Env): Promise<Response> {
+  const url = new URL(request.url)
+
+  // Claude's connector: sign-in (OAuth with a passphrase) and the MCP endpoint. These check their own credentials.
+  if (url.pathname === '/.well-known/oauth-protected-resource' || url.pathname === '/.well-known/oauth-protected-resource/mcp') {
+    return protectedResourceMetadata(request)
+  }
+  if (url.pathname === '/.well-known/oauth-authorization-server') return authorizationServerMetadata(request)
+  if (url.pathname === '/oauth/register' && request.method === 'POST') return registerClient(request)
+  if (url.pathname === '/oauth/authorize') return authorize(request, env)
+  if (url.pathname === '/oauth/token') return token(request, env)
+  if (url.pathname === '/mcp') {
+    if (!(await isSignedIn(request, env.SIGNING_KEY))) {
+      return new Response(JSON.stringify({ error: 'Unauthorized' }), {
+        status: 401,
+        headers: { 'Content-Type': 'application/json', 'WWW-Authenticate': `Bearer resource_metadata="${url.origin}/.well-known/oauth-protected-resource"` },
+      })
+    }
+    if (request.method !== 'POST') return new Response('Send JSON-RPC messages with POST', { status: 405, headers: { Allow: 'POST' } })
+    return handleMcp(request, env.DB)
+  }
+
+  // The app's own API, with its token.
   if (!isAuthorized(request, env.API_TOKEN)) return json({ error: 'Unauthorized' }, 401)
 
-  const url = new URL(request.url)
   const segments = url.pathname.split('/').filter(Boolean)
   if (segments[0] !== 'api') return json({ error: 'Not found' }, 404)
 

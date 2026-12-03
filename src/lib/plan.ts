@@ -139,3 +139,29 @@ export function isLeftover(entry: MealPlanEntry, sessions: CookSession[]): boole
   const s = sessions.find((x) => x.entries.some((e) => e === entry || (e.id != null && e.id === entry.id)))
   return !!s && s.entries[0] !== entry && !(s.entries[0].id != null && s.entries[0].id === entry.id)
 }
+
+/** The cook this meal starts (it is the first meal of that cook, not a leftover), if any. */
+export function cookStartedBy(entry: MealPlanEntry, sessions: CookSession[]): CookSession | undefined {
+  if (entry.id == null) return undefined
+  return sessions.find((s) => s.entries[0]?.id === entry.id)
+}
+
+/** The cook a meal belongs to, whether it starts it or is a leftover from it. */
+export function cookOf(entry: MealPlanEntry, sessions: CookSession[]): CookSession | undefined {
+  return sessions.find((s) => s.entries.some((e) => e === entry || (e.id != null && e.id === entry.id)))
+}
+
+/** Servings planned from a cook beyond what the recipe makes: the leftovers that will not be there. 0 when it is enough. */
+export function shortServings(session: CookSession, recipe: { servings: number }): number {
+  const short = session.servings - recipe.servings
+  return short > 1e-9 ? short : 0
+}
+
+/**
+ * Servings a cook makes that no planned meal eats: the recipe's yield less the servings planned from it. Only reported when
+ * that is at least one meal's worth, so a spoonful left over is not flagged.
+ */
+export function uneatenServings(session: CookSession, recipe: { servings: number; servingsPerMeal: number }): number {
+  const left = recipe.servings - session.servings
+  return left >= (recipe.servingsPerMeal || 1) ? left : 0
+}

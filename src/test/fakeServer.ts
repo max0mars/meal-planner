@@ -55,7 +55,7 @@ function openDatabase(): SqlDatabase {
   }
 }
 
-const database = openDatabase()
+export const database = openDatabase()
 
 globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
   const request = new Request(input, init)
