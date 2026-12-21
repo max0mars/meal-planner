@@ -2,7 +2,7 @@ import type { Ingredient, Leftover, PantryItem, Recipe } from '../types'
 import { pantryMatch, type PantryMatch } from './pantryMatch'
 import { eatFirst, portionStatus, where, type PortionStatus } from './portions'
 
-type R = Recipe & { id: number }
+type R = Recipe & { id: string }
 
 /** A remix counts as quick at this many minutes or fewer. */
 export const QUICK_REMIX_MINUTES = 15
@@ -17,7 +17,7 @@ export interface SuggestInput {
   /** Recipes you can eat (nothing you avoid, nothing you disliked), as you would make them. */
   recipes: R[]
   pantry: PantryItem[]
-  byId: Map<number, Ingredient>
+  byId: Map<string, Ingredient>
   today: string
 }
 

@@ -9,7 +9,7 @@ export default function RecipeEditor() {
   const { id } = useParams()
   const editing = id != null
   // null = not found (or a new recipe); undefined = still loading.
-  const recipe = useLiveQuery(async () => (editing ? ((await db.recipes.get(Number(id))) ?? null) : null), [id, editing])
+  const recipe = useLiveQuery(async () => (editing ? ((await db.recipes.get(id)) ?? null) : null), [id, editing])
   const data = useKitchenData()
 
   if (!data || (editing && recipe === undefined)) return <p className="muted">Loading…</p>

@@ -28,10 +28,11 @@ export interface BaseSeed {
 }
 
 /** The seed as a recipe, or null when one of its foods is not in this install (it would escape the sensitivity check). */
-export function seedToRecipe(s: BaseSeed, idByName: Map<string, number>): Recipe | null {
+export function seedToRecipe(s: BaseSeed, idByName: Map<string, string>): Recipe | null {
   const lines = s.ingredients.map((l) => toRecipeLine(l, idByName))
   if (lines.some((l) => l.ingredientId == null)) return null
   return {
+    id: s.seedId,
     title: s.title,
     description: s.description,
     category: s.category,
@@ -64,13 +65,13 @@ export async function seedBases(database: MealPlannerDB = db): Promise<number> {
 
   const { default: seedJson } = await import('../data/bases.seed.json')
   const seed = seedJson as BaseSeed[]
-  const idByName = new Map((await database.ingredients.toArray()).map((i) => [i.name, i.id!]))
+  const idByName = new Map((await database.ingredients.toArray()).map((i) => [i.name, i.id]))
   const seen = new Set<string | undefined>([...(settings.baseSeedIds ?? []), ...(await database.recipes.toArray()).map((r) => r.seedId)])
 
   const fresh = seed.filter((s) => !seen.has(s.seedId)).map((s) => seedToRecipe(s, idByName)).filter((r): r is Recipe => r != null)
   // bases and plates first, so the remixes can find their base
   const added = [...fresh.filter((r) => r.role !== 'remix'), ...fresh.filter((r) => r.role === 'remix')]
-  if (added.length > 0) await database.recipes.bulkAdd(added)
+  if (added.length > 0) await database.recipes.bulkPut(added)
 
   // link every remix to its base (also ones added earlier whose base came later)
   const all = await database.recipes.toArray()
@@ -82,6 +83,6 @@ export async function seedBases(database: MealPlannerDB = db): Promise<number> {
   }
 
   const everAdded = [...new Set([...(settings.baseSeedIds ?? []), ...added.map((r) => r.seedId!)])]
-  await database.settings.update(1, { basesVersion: BASES_VERSION, baseSeedIds: everAdded })
+  await database.settings.update('settings', { basesVersion: BASES_VERSION, baseSeedIds: everAdded })
   return added.length
 }

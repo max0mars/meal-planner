@@ -28,9 +28,9 @@ export function isFlexibleRecipe(recipe: Pick<Recipe, 'ingredients'>): boolean {
  * Every food that can fill a line, best known first: the line's own food, then the listed foods in their order, then the
  * rest of the category by name. Foods that no longer exist are skipped.
  */
-export function candidatesFor(line: RecipeIngredient, byId: Map<number, Ingredient>): Ingredient[] {
+export function candidatesFor(line: RecipeIngredient, byId: Map<string, Ingredient>): Ingredient[] {
   const out: Ingredient[] = []
-  const seen = new Set<number>()
+  const seen = new Set<string>()
   const add = (food: Ingredient | undefined) => {
     if (food?.id == null || seen.has(food.id)) return
     seen.add(food.id)
@@ -48,14 +48,14 @@ export function candidatesFor(line: RecipeIngredient, byId: Map<number, Ingredie
 }
 
 /** What the line is called: its label, else "Any meat" for a category, else the default food's name. */
-export function lineName(line: RecipeIngredient, byId: Map<number, Ingredient>): string {
+export function lineName(line: RecipeIngredient, byId: Map<string, Ingredient>): string {
   if (line.label?.trim()) return line.label.trim()
   if (line.anyCategory) return `Any ${(CATEGORY_BY_ID.get(line.anyCategory)?.label ?? line.anyCategory).toLowerCase()}`
   return byId.get(line.ingredientId)?.name ?? 'Unknown food'
 }
 
 /** The choices of a flexible line in words: "any meat", "Wheat pasta, Whole wheat pasta or Gluten-free pasta". */
-export function describeChoices(line: RecipeIngredient, byId: Map<number, Ingredient>): string {
+export function describeChoices(line: RecipeIngredient, byId: Map<string, Ingredient>): string {
   const listed = [line.ingredientId, ...(line.anyOf ?? [])].map((id) => byId.get(id)?.name).filter((n): n is string => !!n)
   const names = [...new Set(listed)]
   const category = line.anyCategory ? `any ${(CATEGORY_BY_ID.get(line.anyCategory)?.label ?? line.anyCategory).toLowerCase()}` : ''
@@ -67,7 +67,7 @@ export function describeChoices(line: RecipeIngredient, byId: Map<number, Ingred
 const RANK: Record<Sensitivity, number> = { safe: 0, light: 1, major: 2 }
 
 export interface ResolveContext {
-  byId: Map<number, Ingredient>
+  byId: Map<string, Ingredient>
   /** Your sensitivity per category (gluten, dairy...). */
   levels: Map<string, Sensitivity>
   /** Food you have. Only what is still good on `date` counts. Leave out to pick without looking at the pantry. */
@@ -147,7 +147,7 @@ export function resolveRecipe<R extends Pick<Recipe, 'ingredients'>>(recipe: R, 
 }
 
 /** The line with a different food in it. The food it had joins the other choices, so the line still lists every food it can be. */
-function withFood(line: RecipeIngredient, foodId: number): RecipeIngredient {
+function withFood(line: RecipeIngredient, foodId: string): RecipeIngredient {
   const others = [line.ingredientId, ...(line.anyOf ?? [])].filter((id) => id !== foodId)
   return { ...line, ingredientId: foodId, anyOf: [...new Set(others)] }
 }
@@ -165,7 +165,7 @@ export function setOptionalUse(line: RecipeIngredient, use: boolean): RecipeIngr
  * A flexible line set to the food you picked, or (with `foodId` undefined) back to being chosen for you. Picking keeps
  * every other choice on the line, and the food you picked becomes its default.
  */
-export function pickFood(line: RecipeIngredient, foodId: number | undefined): RecipeIngredient {
+export function pickFood(line: RecipeIngredient, foodId: string | undefined): RecipeIngredient {
   if (foodId == null) {
     const { picked: _picked, ...rest } = line
     return rest

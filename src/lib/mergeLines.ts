@@ -9,12 +9,12 @@ const round = (n: number) => Math.round(n * 100) / 100
  * both can be weighed, and otherwise left as they are. The order follows the first time each food appears, and the
  * calories, protein and shopping needs are exactly the same as before: only how the list reads changes.
  */
-export function mergeDuplicateLines(lines: RecipeIngredient[], byId: Map<number, Ingredient>): RecipeIngredient[] {
-  const groups = new Map<number, RecipeIngredient[]>()
+export function mergeDuplicateLines(lines: RecipeIngredient[], byId: Map<string, Ingredient>): RecipeIngredient[] {
+  const groups = new Map<string, RecipeIngredient[]>()
   for (const line of lines) groups.set(line.ingredientId, [...(groups.get(line.ingredientId) ?? []), line])
 
   const out: RecipeIngredient[] = []
-  const done = new Set<number>()
+  const done = new Set<string>()
   for (const line of lines) {
     if (done.has(line.ingredientId)) continue
     done.add(line.ingredientId)

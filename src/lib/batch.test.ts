@@ -37,46 +37,46 @@ describe('fridge and freezer', () => {
 
 describe('remix plan', () => {
   const remixes = [
-    { id: 11, title: 'Chili mac', estMinutes: 12 },
-    { id: 12, title: 'Chili nachos', estMinutes: 10 },
-    { id: 13, title: 'Chili potato', estMinutes: 12 },
+    { id: '11', title: 'Chili mac', estMinutes: 12 },
+    { id: '12', title: 'Chili nachos', estMinutes: 10 },
+    { id: '13', title: 'Chili potato', estMinutes: 12 },
   ]
 
   it('fills the days after the first with remixes, quickest first, taking turns', () => {
-    expect(remixPlan(remixes, 3)).toEqual([12, 11])
-    expect(remixPlan(remixes, 5)).toEqual([12, 11, 13, 12])
+    expect(remixPlan(remixes, 3)).toEqual(['12', '11'])
+    expect(remixPlan(remixes, 5)).toEqual(['12', '11', '13', '12'])
     expect(remixPlan(remixes, 1)).toEqual([])
     expect(remixPlan([], 4)).toEqual([])
   })
 
   it('swaps a day to the next remix with a tap', () => {
-    expect(nextRemix([12, 11, 13], 11)).toBe(13)
-    expect(nextRemix([12, 11, 13], 13)).toBe(12)
+    expect(nextRemix(['12', '11', '13'], '11')).toBe('13')
+    expect(nextRemix(['12', '11', '13'], '13')).toBe('12')
   })
 })
 
 describe('batch as shopping', () => {
   it('cooks the base on its day and needs each remix the days after', () => {
-    const sessions = batchSessions({ recipeId: 1, portions: 6, plannedFor: '2026-12-22', remixPlan: [11, 12] }, TODAY)
+    const sessions = batchSessions({ recipeId: '1', portions: 6, plannedFor: '2026-12-22', remixPlan: ['11', '12'] }, TODAY)
     expect(sessions.map((s) => [s.recipeId, s.cookOn, s.servings])).toEqual([
-      [1, '2026-12-22', 6],
-      [11, '2026-12-23', 1],
-      [12, '2026-12-24', 1],
+      ['1', '2026-12-22', 6],
+      ['11', '2026-12-23', 1],
+      ['12', '2026-12-24', 1],
     ])
   })
 
   it('"whenever", or a day gone by, counts as today', () => {
-    expect(batchSessions({ recipeId: 1, portions: 4, remixPlan: [] }, TODAY)[0].cookOn).toBe(TODAY)
-    expect(batchSessions({ recipeId: 1, portions: 4, plannedFor: '2026-12-01', remixPlan: [] }, TODAY)[0].cookOn).toBe(TODAY)
+    expect(batchSessions({ recipeId: '1', portions: 4, remixPlan: [] }, TODAY)[0].cookOn).toBe(TODAY)
+    expect(batchSessions({ recipeId: '1', portions: 4, plannedFor: '2026-12-01', remixPlan: [] }, TODAY)[0].cookOn).toBe(TODAY)
   })
 })
 
 describe('which batch', () => {
-  const b = (over: Partial<Batch>): Batch => ({ recipeId: 1, portions: 6, coastDays: 3, status: 'planned', remixPlan: [], createdOn: TODAY, ...over })
+  const b = (over: Partial<Batch>): Batch => ({ id: 'b', recipeId: '1', portions: 6, coastDays: 3, status: 'planned', remixPlan: [], createdOn: TODAY, ...over })
 
   it('is the planned one with the soonest day, with "whenever" last', () => {
-    expect(activeBatch([b({ id: 1 }), b({ id: 2, plannedFor: '2026-12-25' }), b({ id: 3, status: 'cooked', plannedFor: '2026-12-21' })])?.id).toBe(2)
-    expect(activeBatch([b({ id: 1, status: 'dropped' })])).toBeUndefined()
+    expect(activeBatch([b({ id: '1' }), b({ id: '2', plannedFor: '2026-12-25' }), b({ id: '3', status: 'cooked', plannedFor: '2026-12-21' })])?.id).toBe('2')
+    expect(activeBatch([b({ id: '1', status: 'dropped' })])).toBeUndefined()
   })
 
   it('is waiting once its day has gone by, but "whenever" never is', () => {

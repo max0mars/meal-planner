@@ -18,12 +18,12 @@ beforeAll(async () => {
   await seedBases()
 })
 beforeEach(async () => {
-  await db.settings.update(1, { onboarded: true })
+  await db.settings.update('settings', { onboarded: true })
 })
 afterEach(async () => {
   cleanup()
   for (const t of [db.leftovers, db.pantryItems, db.batches, db.staples, db.shopRuns, db.mealLogs]) await t.clear()
-  const kept = await db.settings.get(1)
+  const kept = await db.settings.get('settings')
   await db.settings.put({ ...DEFAULT_SETTINGS, basesVersion: kept?.basesVersion, baseSeedIds: kept?.baseSeedIds, onboarded: true })
 })
 

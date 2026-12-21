@@ -5,7 +5,7 @@ import type { Ingredient, RecipeIngredient } from '../types'
 import { mergeDuplicateLines } from './mergeLines'
 import { recipeNutrition } from './nutrition'
 
-const all: Ingredient[] = (seed as Ingredient[]).map((i, n) => ({ ...i, id: n + 1 }))
+const all: Ingredient[] = (seed as Ingredient[]).map((i, n) => ({ ...i, id: String(n + 1) }))
 const byId = new Map(all.map((i) => [i.id!, i]))
 const id = (name: string) => all.find((i) => i.name === name)!.id!
 const line = (name: string, qty: number, unit: RecipeIngredient['unit'] = 'g'): RecipeIngredient => ({ ingredientId: id(name), qty, unit })

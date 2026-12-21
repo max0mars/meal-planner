@@ -3,13 +3,13 @@ import seed from '../data/ingredients.seed.json'
 import type { Ingredient, PantryItem, RecipeIngredient } from '../types'
 import { takeFromPantry } from './takeFromPantry'
 
-const all: Ingredient[] = (seed as Ingredient[]).map((i, n) => ({ ...i, id: n + 1 }))
+const all: Ingredient[] = (seed as Ingredient[]).map((i, n) => ({ ...i, id: String(n + 1) }))
 const byId = new Map(all.map((i) => [i.id!, i]))
 const id = (name: string) => all.find((i) => i.name === name)!.id!
 const line = (name: string, qty: number, unit: RecipeIngredient['unit'] = 'g'): RecipeIngredient => ({ ingredientId: id(name), qty, unit })
 let nextId = 1
 const item = (name: string, qty: number, unit: PantryItem['unit'], expiresOn = '2026-12-31'): PantryItem => ({
-  id: nextId++, ingredientId: id(name), qty, unit, purchasedOn: '2026-11-25', expiresOn, location: 'fridge',
+  id: String(nextId++), ingredientId: id(name), qty, unit, purchasedOn: '2026-11-25', expiresOn, location: 'fridge',
 })
 const TODAY = '2026-11-25'
 

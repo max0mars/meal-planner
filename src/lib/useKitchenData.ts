@@ -6,7 +6,7 @@ import { tagLevelMap } from './sensitivity'
 /** Your settings, with defaults for anything not set yet. Null until loaded. */
 export function useSettings(): ResolvedSettings | null {
   // `undefined` means still loading; a missing row is a valid result, so it is stored as null.
-  const stored = useLiveQuery(async () => (await db.settings.get(1)) ?? null, [])
+  const stored = useLiveQuery(async () => (await db.settings.get('settings')) ?? null, [])
   return useMemo(() => (stored === undefined ? null : withDefaults(stored)), [stored])
 }
 

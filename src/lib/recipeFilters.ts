@@ -35,7 +35,7 @@ const RICE_GRAMS = 55
  * a soup is named as one; pasta is a pasta recipe or one with a real portion of pasta; a rice bowl is built on rice
  * (55 g or more raw per serving) or named as a rice dish. A soup is never a rice bowl, so a rice soup stays a soup.
  */
-export function recipeDishes(recipe: Pick<Recipe, 'title' | 'category' | 'ingredients' | 'servings'>, byId: Map<number, Ingredient>): Set<DishId> {
+export function recipeDishes(recipe: Pick<Recipe, 'title' | 'category' | 'ingredients' | 'servings'>, byId: Map<string, Ingredient>): Set<DishId> {
   const dishes = new Set<DishId>()
   const servings = recipe.servings > 0 ? recipe.servings : 1
   let pasta = 0
@@ -68,7 +68,7 @@ const HIDDEN_ANIMAL = /^(chicken broth|beef broth|bouillon cube|fish sauce|worce
  * sauce (anchovies) and oyster sauce. "Vegetable stock cube" is not told apart from other cubes, so those recipes
  * are not called vegetarian.
  */
-export function recipeKinds(recipe: Pick<Recipe, 'ingredients'>, byId: Map<number, Ingredient>): Set<KindId> {
+export function recipeKinds(recipe: Pick<Recipe, 'ingredients'>, byId: Map<string, Ingredient>): Set<KindId> {
   const kinds = new Set<KindId>()
   let usesAnimal = false
   for (const line of recipe.ingredients) {
@@ -98,7 +98,7 @@ const singular = (w: string) => (w.endsWith('es') && w.length > 4 ? w.slice(0, -
  * name, category or an ingredient's name ("chick" finds chicken), or a whole word of an ingredient's other names
  * ("coriander" finds Cilantro, "aubergine" finds Eggplant). Whole words for those, so "ham" does not find hamburger.
  */
-export function matchesSearch(recipe: Pick<Recipe, 'title' | 'category' | 'ingredients'>, query: string, byId: Map<number, Ingredient>): boolean {
+export function matchesSearch(recipe: Pick<Recipe, 'title' | 'category' | 'ingredients'>, query: string, byId: Map<string, Ingredient>): boolean {
   const tokens = words(query)
   if (tokens.length === 0) return true
   const prefixWords = [...words(`${recipe.title} ${recipe.category ?? ''}`)]
@@ -141,7 +141,7 @@ export interface FilterableRow {
 }
 
 export interface FilterContext {
-  byId: Map<number, Ingredient>
+  byId: Map<string, Ingredient>
   preferredCuisines: string[]
 }
 

@@ -18,7 +18,7 @@ async function populated() {
   await seedBaselineRecipes(database)
   const milk = (await database.ingredients.where('name').equals('Whole milk').first())!
   await database.pantryItems.add({ ingredientId: milk.id!, quantity: 1000, unit: 'ml', location: 'fridge', purchasedOn: '2026-01-01', expiresOn: '2026-01-08' } as never)
-  await database.trips.add({ date: '2026-01-05', after: 'start', time: '09:00', note: 'big shop' })
+  await database.mealLogs.add({ date: '2026-01-05', kind: 'out', label: 'Big shop lunch', servingsEaten: 1, kcal: 600, protein: 20 })
   await database.tagSensitivities.put({ tag: 'gluten', level: 'major' } as never)
   return database
 }
@@ -31,36 +31,28 @@ describe('backup and restore', () => {
     const backup = await exportBackup(source)
     const target = new MealPlannerDB(`backup-${n++}`)
     await restoreBackup(parseBackup(JSON.stringify(backup)), target)
-    for (const t of ['ingredients', 'pantryItems', 'recipes', 'trips', 'tagSensitivities', 'settings']) {
+    for (const t of ['ingredients', 'pantryItems', 'recipes', 'mealLogs', 'tagSensitivities', 'settings']) {
       expect(await target.table(t).toArray(), t).toEqual(await source.table(t).toArray())
     }
   })
 
   it('carries batches, always-keep foods and shopping runs', async () => {
     const source = await populated()
-    await source.batches.add({ recipeId: 1, portions: 6, coastDays: 3, status: 'planned', remixPlan: [2], createdOn: '2026-01-04' })
-    await source.staples.put({ ingredientId: 3, keepQty: 12, unit: 'piece' })
-    await source.shopRuns.add({ tier: 'essentials', createdOn: '2026-01-04', status: 'active', items: [{ ingredientId: 3, grams: 600, reasons: ['Keep stocked'], useFirst: false, checked: true }] })
+    await source.batches.add({ recipeId: '1', portions: 6, coastDays: 3, status: 'planned', remixPlan: ['2'], createdOn: '2026-01-04' })
+    await source.staples.put({ ingredientId: '3', keepQty: 12, unit: 'piece' })
+    await source.shopRuns.add({ tier: 'essentials', createdOn: '2026-01-04', status: 'active', items: [{ ingredientId: '3', grams: 600, reasons: ['Keep stocked'], useFirst: false, checked: true }] })
     const target = new MealPlannerDB(`backup-${n++}`)
     await restoreBackup(parseBackup(JSON.stringify(await exportBackup(source))), target)
     for (const t of ['batches', 'staples', 'shopRuns']) expect(await target.table(t).toArray(), t).toEqual(await source.table(t).toArray())
   })
 
-  it('restores a backup from before batches, turning its planned meals into a batch', async () => {
+  it('refuses a backup made before string ids, and changes nothing', async () => {
     const source = await populated()
-    const rice = (await source.ingredients.where('name').equals('White rice').first())!
-    const recipeId = (await source.recipes.add({ title: 'Rice pot', servings: 4, servingsPerMeal: 1, ingredients: [{ ingredientId: rice.id!, qty: 300, unit: 'g' }], steps: [], estMinutes: 20, actualMinutesHistory: [] })) as number
-    const soon = new Date(Date.now() + 2 * 86_400_000).toLocaleDateString('en-CA')
-    await source.mealPlan.add({ date: soon, slot: 'dinner', recipeId, servingsPlanned: 2, status: 'planned' })
     const old = JSON.parse(JSON.stringify(await exportBackup(source)))
-    old.version = 3
-    delete old.tables.batches
-    delete old.tables.staples
-    delete old.tables.shopRuns
-    const target = new MealPlannerDB(`backup-${n++}`)
-    await restoreBackup(parseBackup(JSON.stringify(old)), target)
-    expect(await target.batches.toArray()).toMatchObject([{ recipeId, portions: 2, plannedFor: soon, status: 'planned' }])
-    expect(await target.staples.count()).toBe(0)
+    old.version = 5
+    expect(() => parseBackup(JSON.stringify(old))).toThrow(/before the app moved/)
+    expect(() => parseBackup(JSON.stringify({ ...old, version: undefined }))).toThrow(BackupError)
+    expect(() => parseBackup(JSON.stringify({ ...old, version: 99 }))).toThrow(/newer/)
   })
 
   it('restoring replaces what was there', async () => {
@@ -68,9 +60,9 @@ describe('backup and restore', () => {
     const backup = await exportBackup(source)
     const target = new MealPlannerDB(`backup-${n++}`)
     await seedIfEmpty(target)
-    await target.trips.add({ date: '2030-01-01', after: 'start', time: '10:00' })
+    await target.mealLogs.add({ date: '2030-01-01', kind: 'out', label: 'Old', servingsEaten: 1, kcal: 1, protein: 1 })
     await restoreBackup(backup, target)
-    expect((await target.trips.toArray()).map((t) => t.date)).toEqual(['2026-01-05'])
+    expect((await target.mealLogs.toArray()).map((t) => t.date)).toEqual(['2026-01-05'])
   })
 
   it('rejects files that are not backups, and changes nothing', async () => {
@@ -88,10 +80,10 @@ describe('backup and restore', () => {
     const target = await populated()
     const before = await target.recipes.count()
     const bad = await exportBackup(target)
-    bad.tables.pantryItems = [{ id: 1 }, { id: 1 }] // a duplicate key makes bulkAdd fail midway
+    bad.tables.pantryItems = [{ id: 'a' }, { id: 'a' }] // a duplicate key makes bulkAdd fail midway
     await expect(restoreBackup(bad, target)).rejects.toBeTruthy()
     expect(await target.recipes.count()).toBe(before)
-    expect(await target.trips.count()).toBe(1)
+    expect(await target.mealLogs.count()).toBe(1)
   })
 
   it('names the file by date', () => {
@@ -112,7 +104,7 @@ describe('the Settings screen', () => {
     open()
     fireEvent.change(await screen.findByLabelText('Portions a day'), { target: { value: '3' } })
     fireEvent.change(screen.getByLabelText('A batch cook covers'), { target: { value: '4' } })
-    await waitFor(async () => expect(await db.settings.get(1)).toMatchObject({ portionsPerDay: 3, coastDays: 4 }))
+    await waitFor(async () => expect(await db.settings.get('settings')).toMatchObject({ portionsPerDay: 3, coastDays: 4 }))
   })
 
   it('keeps calories and protein out of the way until you turn them on', async () => {
@@ -123,7 +115,7 @@ describe('the Settings screen', () => {
     expect(screen.queryByLabelText('Calories')).toBeNull()
     fireEvent.click(screen.getByRole('button', { name: 'Show' }))
     fireEvent.change(await screen.findByLabelText('Calories'), { target: { value: '2200' } })
-    await waitFor(async () => expect(await db.settings.get(1)).toMatchObject({ showNutrition: true, kcalTarget: 2200 }))
+    await waitFor(async () => expect(await db.settings.get('settings')).toMatchObject({ showNutrition: true, kcalTarget: 2200 }))
   })
 
   it('turns the "haven\'t eaten" nudge on and off', async () => {
@@ -133,7 +125,7 @@ describe('the Settings screen', () => {
     const off = await screen.findByRole('button', { name: 'Off' })
     expect(off.getAttribute('aria-pressed')).toBe('true')
     fireEvent.click(screen.getByRole('button', { name: 'After 5 hours' }))
-    await waitFor(async () => expect((await db.settings.get(1))!.eatNudgeHours).toBe(5))
+    await waitFor(async () => expect((await db.settings.get('settings'))!.eatNudgeHours).toBe(5))
   })
 
   describe('everyday meals: choosing kinds of food', () => {
@@ -167,11 +159,11 @@ describe('the Settings screen', () => {
       open()
       fireEvent.click(await chip('Asian'))
       fireEvent.click(await chip('African'))
-      await waitFor(async () => expect((await db.settings.get(1))!.preferredCuisines).toEqual(['African', 'Asian']))
+      await waitFor(async () => expect((await db.settings.get('settings'))!.preferredCuisines).toEqual(['African', 'Asian']))
       expect((await chip('Asian')).getAttribute('aria-pressed')).toBe('true')
       expect((await chip('British & Irish')).getAttribute('aria-pressed')).toBe('false')
       fireEvent.click(await chip('Asian')) // off again
-      await waitFor(async () => expect((await db.settings.get(1))!.preferredCuisines).toEqual(['African']))
+      await waitFor(async () => expect((await db.settings.get('settings'))!.preferredCuisines).toEqual(['African']))
     })
 
     it('clears them all, which treats every cuisine equally', async () => {
@@ -179,9 +171,9 @@ describe('the Settings screen', () => {
       await db.settings.put({ ...DEFAULT_SETTINGS })
       open()
       fireEvent.click(await screen.findByRole('button', { name: 'Clear all' }))
-      await waitFor(async () => expect((await db.settings.get(1))!.preferredCuisines).toEqual([]))
+      await waitFor(async () => expect((await db.settings.get('settings'))!.preferredCuisines).toEqual([]))
       await waitFor(() => expect(screen.queryByRole('button', { name: 'Clear all' })).toBeNull())
-      expect((await db.settings.get(1))!.preferFamiliar).toBe(false) // nothing to lean towards
+      expect((await db.settings.get('settings'))!.preferFamiliar).toBe(false) // nothing to lean towards
     })
 
     it('brings older installs across: the on/off switch, and single cuisines saved before regions', async () => {

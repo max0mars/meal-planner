@@ -14,14 +14,14 @@ export function takeFromPantry(
   recipe: Pick<Recipe, 'ingredients' | 'servings'>,
   servings: number,
   pantry: PantryItem[],
-  byId: Map<number, Ingredient>,
+  byId: Map<string, Ingredient>,
   today: string,
   /** Foods you borrowed for this meal: they are not taken from your pantry. */
-  borrowed: number[] = [],
+  borrowed: string[] = [],
 ): { changes: { item: PantryItem; qty: number }[]; used: UsedPantry[] } {
   const factor = servings / Math.max(1, recipe.servings)
   const left = new Map(pantry.map((p) => [p.id!, p.qty]))
-  const used = new Map<number, UsedPantry>()
+  const used = new Map<string, UsedPantry>()
   for (const line of recipe.ingredients) {
     const food = byId.get(line.ingredientId)
     if (!food || isStaple(food) || borrowed.includes(food.id!)) continue

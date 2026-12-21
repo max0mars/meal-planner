@@ -83,9 +83,9 @@ function assumedOnHand(food: Ingredient): boolean {
 
 /** Total grams of a food in the pantry. Null when none of it is there. `partial` is true if some of it could not be weighed. */
 export function pantryGrams(
-  ingredientId: number,
+  ingredientId: string,
   items: PantryItem[],
-  byId: Map<number, Ingredient>,
+  byId: Map<string, Ingredient>,
 ): { grams: number; partial: boolean } | null {
   const food = byId.get(ingredientId)
   const mine = items.filter((i) => i.ingredientId === ingredientId && i.qty > 0)
@@ -112,7 +112,7 @@ export interface LineCoverage {
 }
 
 /** For each recipe line, does your pantry cover the (already scaled) amount? */
-export function lineCoverage(line: RecipeIngredient, items: PantryItem[], byId: Map<number, Ingredient>): LineCoverage {
+export function lineCoverage(line: RecipeIngredient, items: PantryItem[], byId: Map<string, Ingredient>): LineCoverage {
   const food = byId.get(line.ingredientId)
   if (!food) return { status: 'unknown' }
   if (assumedOnHand(food)) return { status: 'assumed' }
@@ -133,7 +133,7 @@ export type PantryCapacity =
  * The most you could make with your pantry, as a multiplier of the recipe as written, and which food runs out first.
  * Or, if some ingredient is not in the pantry at all, which ones are missing. Null if the pantry is empty.
  */
-export function pantryCapacity(lines: RecipeIngredient[], items: PantryItem[], byId: Map<number, Ingredient>): PantryCapacity | null {
+export function pantryCapacity(lines: RecipeIngredient[], items: PantryItem[], byId: Map<string, Ingredient>): PantryCapacity | null {
   if (items.length === 0) return null
   const missing: Ingredient[] = []
   let best: { factor: number; limiting: Ingredient } | null = null

@@ -22,14 +22,14 @@ export interface PantryMatch {
 export function pantryMatch(
   recipe: Pick<Recipe, 'ingredients' | 'servings' | 'servingsPerMeal'>,
   pantry: PantryItem[],
-  byId: Map<number, Ingredient>,
+  byId: Map<string, Ingredient>,
   date: string,
   today: string,
 ): PantryMatch {
   const scale = (recipe.servingsPerMeal || 1) / (recipe.servings || 1)
   const soonLimit = addDays(today, SOON_DAYS)
   const result: PantryMatch = { total: 0, have: 0, missing: [], soon: [] }
-  const seen = new Set<number>()
+  const seen = new Set<string>()
   for (const line of recipe.ingredients) {
     const food = byId.get(line.ingredientId)
     // an optional food you don't have doesn't make the meal any less possible

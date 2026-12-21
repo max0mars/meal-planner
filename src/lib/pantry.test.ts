@@ -15,8 +15,8 @@ import {
 
 const TODAY = '2026-11-19'
 const item = (id: number, expiresOn: string): PantryItem => ({
-  id,
-  ingredientId: 1,
+  id: String(id),
+  ingredientId: '1',
   qty: 1,
   unit: 'g',
   purchasedOn: '2026-11-15',
@@ -62,9 +62,9 @@ describe('groupByUrgency', () => {
   it('splits into past, soon and later, soonest first, dropping empty groups', () => {
     const groups = groupByUrgency([item(1, '2026-12-01'), item(2, '2026-11-18'), item(3, '2026-11-21'), item(4, '2026-11-19')], TODAY)
     expect(groups.map((g) => g.key)).toEqual(['expired', 'soon', 'later'])
-    expect(groups[0].items.map((i) => i.id)).toEqual([2])
-    expect(groups[1].items.map((i) => i.id)).toEqual([4, 3])
-    expect(groups[2].items.map((i) => i.id)).toEqual([1])
+    expect(groups[0].items.map((i) => i.id)).toEqual(['2'])
+    expect(groups[1].items.map((i) => i.id)).toEqual(['4', '3'])
+    expect(groups[2].items.map((i) => i.id)).toEqual(['1'])
     expect(groupByUrgency([item(1, '2026-12-01')], TODAY).map((g) => g.key)).toEqual(['later'])
     expect(groupByUrgency([], TODAY)).toEqual([])
   })

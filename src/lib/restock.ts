@@ -27,15 +27,15 @@ export function isPerishable(food: Pick<Ingredient, 'shelfLifeDays' | 'category'
 
 export interface RestockInput {
   today: string
-  byId: Map<number, Ingredient>
+  byId: Map<string, Ingredient>
   /** Recipes as you would cook them (flexible lines filled in), by id. Must include the batch's base and remixes. */
-  recipes: Map<number, Recipe>
+  recipes: Map<string, Recipe>
   pantry: PantryItem[]
   staples: Staple[]
   portions: Leftover[]
   portionsPerDay: number
   /** The planned batch, for a batch cook run. */
-  batch?: Batch
+  batch?: Omit<Batch, 'id'>
   /** Plates you could make, best first. Used to fill the days a mini-run covers. */
   plates: Recipe[]
   /** Remixes you could make, for eating the portions you have in different ways. */
@@ -101,7 +101,7 @@ function miniRunSessions(input: RestockInput): CookSession[] {
  */
 /** The recipes with their optional lines taken out: what you need to buy for, as opposed to what you could add. */
 export function withoutOptional(recipes: RestockInput['recipes']): RestockInput['recipes'] {
-  const out = new Map<number, Recipe>()
+  const out = new Map<string, Recipe>()
   for (const [id, r] of recipes) out.set(id, r.ingredients.some((l) => l.optional) ? { ...r, ingredients: r.ingredients.filter((l) => !l.optional) } : r)
   return out
 }
@@ -115,7 +115,7 @@ export function buildRestock(tier: RestockTier, input: RestockInput): RestockLis
   const sessions = tier === 'mini' ? miniRunSessions(input) : tier === 'batch' && input.batch ? batchSessions(input.batch, today) : []
   const list = buildShoppingList(sessions, withoutOptional(input.recipes), byId, pantry)
 
-  const lines = new Map<number, ShopRunItem & { need: number; have: number }>()
+  const lines = new Map<string, ShopRunItem & { need: number; have: number }>()
   for (const item of [...list.toBuy, ...list.have]) {
     const titles = [...new Set(item.uses.map((u) => u.title))]
     lines.set(item.food.id!, {

@@ -1,0 +1,26 @@
+# ~/.config/labwc/autostart   (Raspberry Pi OS Bookworm or later, labwc compositor)
+# Replace the address with where your app is hosted, ending in /#/display
+
+# keep the screen on and hide the pointer
+wlr-randr --output HDMI-A-1 --on &
+# start the app full screen. The autoplay flag lets the chime play with nobody touching the screen.
+chromium-browser --kiosk --noerrdialogs --disable-infobars --no-first-run \
+  --autoplay-policy=no-user-gesture-required \
+  --disable-session-crashed-bubble --check-for-update-interval=31536000 \
+  "https://YOUR-APP-ADDRESS/#/display" &
+
+# ---- a watchdog that restarts the browser if it dies: ~/.config/systemd/user/kiosk-watch.service ----
+# [Unit]
+# Description=Restart the kiosk browser if it is not running
+# [Service]
+# Type=oneshot
+# ExecStart=/bin/sh -c 'pgrep -x chromium || (cd ~ && nohup chromium-browser --kiosk --autoplay-policy=no-user-gesture-required "https://YOUR-APP-ADDRESS/#/display" >/dev/null 2>&1 &)'
+#
+# ~/.config/systemd/user/kiosk-watch.timer
+# [Timer]
+# OnBootSec=2min
+# OnUnitActiveSec=1min
+# [Install]
+# WantedBy=timers.target
+#
+# enable with: systemctl --user enable --now kiosk-watch.timer

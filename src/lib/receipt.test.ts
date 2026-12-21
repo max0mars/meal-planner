@@ -3,7 +3,7 @@ import seed from '../data/ingredients.seed.json'
 import type { Ingredient } from '../types'
 import { cleanName, findDate, parseReceipt } from './receipt'
 
-const foods: Ingredient[] = (seed as Ingredient[]).map((i, n) => ({ ...i, id: n + 1 }))
+const foods: Ingredient[] = (seed as Ingredient[]).map((i, n) => ({ ...i, id: String(n + 1) }))
 const TODAY = '2026-11-19'
 const read = (text: string) => parseReceipt(text, foods, TODAY)
 const find = (r: ReturnType<typeof read>, re: RegExp) => r.lines.find((l) => re.test(l.text))

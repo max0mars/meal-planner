@@ -115,7 +115,7 @@ function BaseRow({ recipe: r, remixes }: { recipe: Eatable; remixes: Eatable[] }
 }
 
 /** The batch you are working towards: whether it needs shopping, and the way to cook it. */
-function BatchCard({ k, batch }: { k: KitchenState; batch: Batch & { id?: number } }) {
+function BatchCard({ k, batch }: { k: KitchenState; batch: Batch & { id?: string } }) {
   const recipe = k.resolved.get(batch.recipeId)
   const list = buildShoppingList(batchSessions({ ...batch, remixPlan: [] }, k.today), withoutOptional(k.resolved), k.byId, k.freshPantry)
   const missing = list.toBuy.length

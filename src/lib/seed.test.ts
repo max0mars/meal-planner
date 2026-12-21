@@ -5,12 +5,39 @@ import { TAGS } from '../data/tags'
 import { seedIfEmpty } from './seed'
 
 describe('seedIfEmpty', () => {
+  it('gives every food a stable string id, the same on every device', async () => {
+    const a = new MealPlannerDB('seed-ids-a')
+    const b = new MealPlannerDB('seed-ids-b')
+    await seedIfEmpty(a)
+    await seedIfEmpty(b)
+    const idsA = (await a.ingredients.toArray()).map((i) => i.id).sort()
+    expect(idsA.every((id) => typeof id === 'string' && id.startsWith('ing:'))).toBe(true)
+    expect(new Set(idsA).size).toBe(idsA.length)
+    expect((await b.ingredients.toArray()).map((i) => i.id).sort()).toEqual(idsA)
+  })
+
+  it('seeding the same data twice, as a second device would, makes no duplicates', async () => {
+    const database = new MealPlannerDB('seed-twice')
+    await seedIfEmpty(database)
+    const { seedBaselineRecipes } = await import('./seedRecipes')
+    const { seedBases } = await import('./seedBases')
+    await seedBaselineRecipes(database)
+    await seedBases(database)
+    const counts = [await database.ingredients.count(), await database.recipes.count()]
+    // another device that has already synced these rows starts its own seeding: versions are not synced back yet
+    await database.settings.update('settings', { baselineRecipesVersion: 0, basesVersion: 0, baselineSeedIds: [], baseSeedIds: [] })
+    await seedIfEmpty(database)
+    await seedBaselineRecipes(database)
+    await seedBases(database)
+    expect([await database.ingredients.count(), await database.recipes.count()]).toEqual(counts)
+  })
+
   it('loads the curated ingredients and default settings once', async () => {
     const database = new MealPlannerDB('seed-test')
     await seedIfEmpty(database)
     const count = await database.ingredients.count()
     expect(count).toBeGreaterThan(100)
-    expect((await database.settings.get(1))?.proteinTarget).toBeGreaterThan(0)
+    expect((await database.settings.get('settings'))?.proteinTarget).toBeGreaterThan(0)
 
     await seedIfEmpty(database) // idempotent
     expect(await database.ingredients.count()).toBe(count)

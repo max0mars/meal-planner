@@ -4,8 +4,7 @@ import { afterEach, beforeAll, describe, expect, it } from 'vitest'
 import { cleanup, fireEvent, render, renderHook, screen, waitFor } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import App from './App'
-import recipeSeed from './data/recipes.seed.json'
-import { db, MealPlannerDB } from './db'
+import { db } from './db'
 import { nextRating, toggleRating } from './lib/rating'
 import { seedIfEmpty } from './lib/seed'
 import { seedBaselineRecipes } from './lib/seedRecipes'
@@ -99,23 +98,5 @@ describe('like and dislike', () => {
     await waitFor(async () => expect((await db.recipes.get(r.id!))!.description).toBeTruthy())
     const after = (await db.recipes.get(r.id!))!
     expect(after).toMatchObject({ rating: 'like', cuisine: 'Italian' })
-  })
-})
-
-describe('version 4 descriptions', () => {
-  it('fills a missing description and cuisine but never replaces one you wrote', async () => {
-    const database = new MealPlannerDB('desc-upgrade')
-    await seedIfEmpty(database)
-    await seedBaselineRecipes(database)
-    const [plain, mine] = (await database.recipes.toArray()).filter((r) => r.seedId)
-    await database.recipes.update(plain.id!, { description: undefined, cuisine: undefined })
-    await database.recipes.update(mine.id!, { description: 'My own words.' })
-    await database.settings.update(1, { baselineRecipesVersion: 3 })
-    await seedBaselineRecipes(database)
-    const seed = new Map(recipeSeed.map((s) => [s.seedId, s]))
-    const a = (await database.recipes.get(plain.id!))!
-    expect(a.description).toBe(seed.get(a.seedId!)!.description)
-    expect(a.cuisine).toBe(seed.get(a.seedId!)!.cuisine)
-    expect((await database.recipes.get(mine.id!))!.description).toBe('My own words.')
   })
 })

@@ -32,13 +32,14 @@ export default function Shop() {
           </Link>
         </p>
       )}
-      {k.run ? <Run k={k} run={k.run as ShopRun & { id: number }} onDone={setDone} /> : <Tiers k={k} onStart={() => setDone(null)} />}
+      {k.run ? <Run k={k} run={k.run as ShopRun & { id: string }} onDone={setDone} /> : <Tiers k={k} onStart={() => setDone(null)} />}
     </section>
   )
 }
 
 function Tiers({ k, onStart }: { k: KitchenState; onStart: () => void }) {
   const [params] = useSearchParams()
+  const [error, setError] = useState<string | null>(null)
   const input = restockInput(k)
   const lists = Object.fromEntries(TIERS.map((t) => [t, buildRestock(t, input)])) as Record<RestockTier, RestockList>
   const asked = params.get('tier') as RestockTier | null
@@ -47,6 +48,11 @@ function Tiers({ k, onStart }: { k: KitchenState; onStart: () => void }) {
   return (
     <>
       <p className="lede">What kind of trip is it?</p>
+      {error && (
+        <p className="hint" role="alert">
+          {error}
+        </p>
+      )}
       <ul className="tier-list">
         {TIERS.map((t) => {
           const list = lists[t]
@@ -78,7 +84,12 @@ function Tiers({ k, onStart }: { k: KitchenState; onStart: () => void }) {
                     disabled={n === 0}
                     onClick={async () => {
                       onStart()
-                      await startShopRun(t, list.items, t === 'batch' ? k.batch?.id : undefined)
+                      try {
+                        setError(null)
+                        await startShopRun(t, list.items, t === 'batch' ? k.batch?.id : undefined)
+                      } catch (e) {
+                        setError(`Could not make the list: ${e instanceof Error ? e.message : String(e)}`)
+                      }
                     }}
                     aria-label={`Make the ${TIER_LABEL[t].toLowerCase()} list`}
                   >
@@ -102,7 +113,7 @@ function Tiers({ k, onStart }: { k: KitchenState; onStart: () => void }) {
   )
 }
 
-function Run({ k, run, onDone }: { k: KitchenState; run: ShopRun & { id: number }; onDone: (n: number) => void }) {
+function Run({ k, run, onDone }: { k: KitchenState; run: ShopRun & { id: string }; onDone: (n: number) => void }) {
   const [confirmCancel, setConfirmCancel] = useState(false)
   const items = run.items.filter((i) => k.byId.has(i.ingredientId))
   const ticked = items.filter((i) => i.checked).length

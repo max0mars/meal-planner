@@ -11,7 +11,7 @@ import { classifyRecipe } from './lib/recipeSafety'
 import { seedIfEmpty } from './lib/seed'
 import { BASELINE_RECIPES_VERSION, seedBaselineRecipes } from './lib/seedRecipes'
 import { tagLevelMap } from './lib/sensitivity'
-import type { RecipeIngredient, Sensitivity } from './types'
+import type { Sensitivity } from './types'
 
 let n = 0
 async function freshDb() {
@@ -26,7 +26,7 @@ describe('the baseline recipe set', () => {
     const added = await seedBaselineRecipes(database)
     expect(added).toBeGreaterThan(100)
     expect(await database.recipes.count()).toBe(added)
-    expect((await database.settings.get(1))?.baselineRecipesVersion).toBe(BASELINE_RECIPES_VERSION)
+    expect((await database.settings.get('settings'))?.baselineRecipesVersion).toBe(BASELINE_RECIPES_VERSION)
     expect(await seedBaselineRecipes(database)).toBe(0) // second start adds nothing
     expect(await database.recipes.count()).toBe(added)
   })
@@ -73,60 +73,6 @@ describe('the baseline recipe set', () => {
     expect([onion.ingredientId, onion.optional, garlic.ingredientId, garlic.optional]).toEqual([byName.get('Onion'), true, byName.get('Garlic'), true])
   })
 
-  it('brings meat sauce pasta to an install that already has the previous release', async () => {
-    const database = await freshDb()
-    await seedBaselineRecipes(database)
-    await database.recipes.filter((x) => x.seedId === 'basic:meat-sauce-pasta').delete()
-    const ids = (await database.settings.get(1))!.baselineSeedIds!.filter((s) => s !== 'basic:meat-sauce-pasta')
-    await database.settings.update(1, { baselineRecipesVersion: 9, baselineSeedIds: ids })
-    expect(await seedBaselineRecipes(database)).toBe(1)
-    expect(await database.recipes.filter((x) => x.seedId === 'basic:meat-sauce-pasta').count()).toBe(1)
-  })
-
-  describe('an install with the first, 4-serving meat sauce pasta', () => {
-    async function withFirstVersion(change?: (lines: RecipeIngredient[], byName: Map<string, number>) => RecipeIngredient[]) {
-      const database = await freshDb()
-      await seedBaselineRecipes(database)
-      const byName = new Map((await database.ingredients.toArray()).map((i) => [i.name, i.id!]))
-      const id = (n: string) => byName.get(n)!
-      let first: RecipeIngredient[] = [
-        { ingredientId: id('Ground beef (80/20)'), qty: 450, unit: 'g', label: 'Meat', anyCategory: 'meat' },
-        { ingredientId: id('Wheat pasta'), qty: 340, unit: 'g', label: 'Pasta', anyOf: [id('Whole wheat pasta'), id('Gluten-free pasta')] },
-        { ingredientId: id('Tomato sauce'), qty: 680, unit: 'g', label: 'Pasta sauce', anyOf: [id('Canned tomatoes')] },
-        { ingredientId: id('Onion'), qty: 1, unit: 'piece', optional: true },
-        { ingredientId: id('Garlic'), qty: 3, unit: 'piece', optional: true },
-        { ingredientId: id('Olive oil'), qty: 1, unit: 'tbsp' },
-      ]
-      if (change) first = change(first, byName)
-      const r = (await database.recipes.filter((x) => x.seedId === 'basic:meat-sauce-pasta').first())!
-      await database.recipes.update(r.id!, { ingredients: first, servings: 4, estMinutes: 30 })
-      await database.settings.update(1, { baselineRecipesVersion: 10 })
-      await seedBaselineRecipes(database)
-      return { recipe: (await database.recipes.get(r.id!))!, id }
-    }
-
-    it('becomes 1 serving with the new amounts', async () => {
-      const { recipe, id } = await withFirstVersion()
-      expect(recipe.servings).toBe(1)
-      expect(recipe.estMinutes).toBe(25)
-      expect(recipe.ingredients.map((l) => [l.ingredientId, l.qty])).toEqual([
-        [id('Pork sausages'), 120], [id('Wheat pasta'), 227], [id('Tomato sauce'), 340], [id('Onion'), 1], [id('Garlic'), 2],
-      ])
-    })
-
-    it('keeps a meat you picked', async () => {
-      const { recipe, id } = await withFirstVersion((lines, byName) => [{ ...lines[0], ingredientId: byName.get('Chicken thigh')!, picked: true }, ...lines.slice(1)])
-      expect(recipe.servings).toBe(1)
-      expect(recipe.ingredients[0]).toMatchObject({ ingredientId: id('Chicken thigh'), qty: 120, picked: true })
-    })
-
-    it('is left alone when you changed its amounts', async () => {
-      const { recipe } = await withFirstVersion((lines) => [{ ...lines[0], qty: 300 }, ...lines.slice(1)])
-      expect(recipe.servings).toBe(4)
-      expect(recipe.ingredients[0].qty).toBe(300)
-    })
-  })
-
   it('keeps a deleted recipe deleted, even when a later release adds new ones', async () => {
     const database = await freshDb()
     await seedBaselineRecipes(database)
@@ -137,7 +83,7 @@ describe('the baseline recipe set', () => {
     expect(await database.recipes.filter((r) => r.seedId === first.seedId).count()).toBe(0)
 
     // simulate a later release by lowering the stored version
-    await database.settings.update(1, { baselineRecipesVersion: 0 })
+    await database.settings.update('settings', { baselineRecipesVersion: 0 })
     expect(await seedBaselineRecipes(database)).toBe(0)
     expect(await database.recipes.filter((r) => r.seedId === first.seedId).count()).toBe(0)
   })
@@ -147,7 +93,7 @@ describe('the baseline recipe set', () => {
     await seedBaselineRecipes(database)
     const r = (await database.recipes.toArray())[0]
     await database.recipes.update(r.id!, { title: 'My version', servings: 9 })
-    await database.settings.update(1, { baselineRecipesVersion: 0 })
+    await database.settings.update('settings', { baselineRecipesVersion: 0 })
     await seedBaselineRecipes(database)
     const after = await database.recipes.get(r.id!)
     expect(after).toMatchObject({ title: 'My version', servings: 9 })
@@ -246,7 +192,7 @@ describe('the starter recipes in the app', () => {
 })
 
 describe('servings guesses and sides missing from the ingredients', () => {
-  let thai: { id: number; ingredients: import('./types').RecipeIngredient[] }
+  let thai: { id: string; ingredients: import('./types').RecipeIngredient[] }
 
   beforeAll(async () => {
     await seedIfEmpty()
@@ -353,7 +299,7 @@ describe('servings guesses and sides missing from the ingredients', () => {
       steps: ['Fry the beef.', 'Serve over noodles.'],
       estMinutes: 20,
       actualMinutesHistory: [],
-    })) as number
+    })) as string
     open(`/recipes/${id}`)
     expect(await screen.findByText(/Wheat pasta is a Major sensitivity for you/)).toBeTruthy()
     expect(screen.queryByText('Not recommended for you')).toBeNull() // the app cannot see it yet, which is exactly why it warns
@@ -361,80 +307,8 @@ describe('servings guesses and sides missing from the ingredients', () => {
   })
 })
 
-describe('upgrading from the first release of the starter recipes', () => {
-  it('replaces the old servings guess, keeps a number you changed, and keeps deleted recipes deleted', async () => {
-    const database = await freshDb()
-    await seedBaselineRecipes(database)
-    const foods = new Map((await database.ingredients.toArray()).map((i) => [i.id!, i]))
-    const all = await database.recipes.toArray()
-    const [untouched, edited, deleted] = [all[0], all[1], all[2]]
-
-    // Put the database back into its first-release state: guess = calories / 600, no flag, version 1.
-    const { legacyServingsGuess } = await import('./lib/guessServings')
-    for (const r of all) {
-      const total = recipeNutrition({ ...r, servings: 1 }, foods).totalKcal
-      await database.recipes.update(r.id!, { servings: legacyServingsGuess(total), servingsEstimated: undefined })
-    }
-    await database.recipes.update(edited.id!, { servings: 11 }) // you set this one yourself
-    await database.recipes.delete(deleted.id!)
-    await database.settings.update(1, { baselineRecipesVersion: 1 })
-
-    expect(await seedBaselineRecipes(database)).toBe(0) // nothing new to add
-
-    const seedBy = new Map(recipeSeed.map((s) => [s.seedId, s]))
-    const u = (await database.recipes.get(untouched.id!))!
-    expect(u.servings).toBe(seedBy.get(u.seedId!)!.servings)
-    expect(u.servingsEstimated).toBe(seedBy.get(u.seedId!)!.servingsEstimated ?? true) // false if the page published it
-
-    const e = (await database.recipes.get(edited.id!))!
-    expect(e.servings).toBe(11)
-    expect(e.servingsEstimated).toBe(false)
-
-    expect(await database.recipes.get(deleted.id!)).toBeUndefined()
-    expect((await database.settings.get(1))?.baselineRecipesVersion).toBe(BASELINE_RECIPES_VERSION)
-  })
-})
-
-describe('bringing published servings and times to an install that has the guesses', () => {
-  it('replaces guessed values from the original page, but never a value you changed', async () => {
-    const database = await freshDb()
-    await seedBaselineRecipes(database)
-    const seedBy = new Map(recipeSeed.map((s) => [s.seedId, s]))
-    const published = (await database.recipes.toArray()).filter((r) => {
-      const s = seedBy.get(r.seedId!)!
-      return s.servingsEstimated === false && s.timeEstimated === false
-    })
-    expect(published.length).toBeGreaterThan(20)
-    const [plain, setServings, setTime] = published
-
-    // Put the database back into how version 2 left it: guessed servings, and the 45 minute placeholder.
-    for (const r of published) await database.recipes.update(r.id!, { servings: 3, servingsEstimated: true, estMinutes: 45, timeEstimated: undefined })
-    await database.recipes.update(setServings.id!, { servings: 9, servingsEstimated: false }) // you set the servings
-    await database.recipes.update(setTime.id!, { estMinutes: 20 }) // you changed the time
-    await database.settings.update(1, { baselineRecipesVersion: 2 })
-
-    expect(await seedBaselineRecipes(database)).toBe(0)
-
-    const check = async (r: { id?: number }) => {
-      const now = (await database.recipes.get(r.id!))!
-      return { now, seed: seedBy.get(now.seedId!)! }
-    }
-    const a = await check(plain)
-    expect(a.now).toMatchObject({ servings: a.seed.servings, servingsEstimated: false, estMinutes: a.seed.estMinutes, timeEstimated: false })
-
-    const b = await check(setServings)
-    expect(b.now).toMatchObject({ servings: 9, servingsEstimated: false }) // your number is kept
-    expect(b.now.estMinutes).toBe(b.seed.estMinutes) // the time was still the placeholder, so it is updated
-
-    const c = await check(setTime)
-    expect(c.now.servings).toBe(c.seed.servings)
-    expect(c.now.estMinutes).toBe(20) // your time is kept
-    expect((await database.settings.get(1))?.baselineRecipesVersion).toBe(BASELINE_RECIPES_VERSION)
-  })
-})
-
 describe('sorting the starter recipes by ingredient', () => {
-  let byId: Map<number, import('./types').Ingredient>
+  let byId: Map<string, import('./types').Ingredient>
   let recipes: import('./types').Recipe[]
 
   beforeAll(async () => {
@@ -628,68 +502,5 @@ describe('correcting ingredient amounts the import misread', () => {
     const { perServing } = await protein(database)
     expect(perServing).toBeGreaterThan(31)
     expect(perServing).toBeLessThan(35)
-  })
-
-  it('fixes an install that has the old amounts, but leaves one you changed', async () => {
-    const database = await freshDb()
-    await seedBaselineRecipes(database)
-    const byName = new Map((await database.ingredients.toArray()).map((i) => [i.name, i.id!]))
-    const oldLines = (r: { ingredients: { ingredientId: number; qty: number; unit: string }[] }) =>
-      r.ingredients.map((l) =>
-        l.ingredientId === byName.get('Chicken thigh') ? { ...l, ingredientId: byName.get('Chicken breast')!, qty: 1500, unit: 'g' }
-        : l.ingredientId === byName.get('Cabbage') ? { ...l, qty: 4, unit: 'piece' }
-        : l,
-      )
-
-    // the install as an earlier release left it
-    const { r } = await protein(database)
-    await database.recipes.update(r.id!, { ingredients: oldLines(r) as never })
-    await database.settings.update(1, { baselineRecipesVersion: 6 })
-    expect((await protein(database)).perServing).toBeGreaterThan(95)
-    await seedBaselineRecipes(database)
-    expect((await protein(database)).perServing).toBeLessThan(35)
-
-    // the same install, but you had already changed the chicken yourself: nothing is touched
-    const again = await protein(database)
-    const mine = oldLines(again.r).map((l) => (l.qty === 1500 ? { ...l, qty: 800 } : l))
-    await database.recipes.update(again.r.id!, { ingredients: mine as never })
-    await database.settings.update(1, { baselineRecipesVersion: 6 })
-    await seedBaselineRecipes(database)
-    expect((await protein(database)).r.ingredients).toEqual(mine)
-  })
-})
-
-describe('the table of corrections to starter recipes', () => {
-  it('is already in the starter data, so a new install needs no correcting', async () => {
-    const { SEED_FIXES } = await import('./lib/seedFixes')
-    for (const fix of SEED_FIXES) {
-      const r = recipeSeed.find((s) => s.seedId === fix.seedId)
-      expect(r, fix.title).toBeTruthy()
-      for (const l of fix.now ?? []) expect(r!.ingredients, fix.title).toContainEqual(l)
-      for (const l of fix.add ?? []) expect(r!.ingredients.map((x) => x.name), fix.title).toContain(l.name)
-      for (const l of fix.was ?? []) expect(r!.ingredients, fix.title).not.toContainEqual(l)
-      if (fix.servings) expect(r!.servings, fix.title).toBe(fix.servings.now)
-    }
-  })
-
-  it('corrects an install that has the old servings and ingredients, but not one you changed', async () => {
-    const database = await freshDb()
-    await seedBaselineRecipes(database)
-    const byName = new Map((await database.ingredients.toArray()).map((i) => [i.name, i.id!]))
-    const get = async (seedId: string) => (await database.recipes.filter((x) => x.seedId === seedId).first())!
-
-    // as an earlier release left them: pies as 4 servings, and the lobster as six whole ones
-    const pies = await get('themealdb:53109')
-    const lobster = await get('themealdb:53510')
-    const prawns = await get('themealdb:53180')
-    await database.recipes.update(pies.id!, { servings: 4, servingsEstimated: true })
-    await database.recipes.update(lobster.id!, { ingredients: lobster.ingredients.map((l) => (l.ingredientId === byName.get('Lobster') ? { ...l, qty: 6, unit: 'piece' as const } : l)) })
-    await database.recipes.update(prawns.id!, { servings: 5, servingsEstimated: false }) // you set 5 yourself
-    await database.settings.update(1, { baselineRecipesVersion: 7 })
-    await seedBaselineRecipes(database)
-
-    expect(await get('themealdb:53109')).toMatchObject({ servings: 24, servingsEstimated: false })
-    expect((await get('themealdb:53510')).ingredients.find((l) => l.ingredientId === byName.get('Lobster'))).toMatchObject({ qty: 800, unit: 'g' })
-    expect((await get('themealdb:53180')).servings).toBe(5) // your number is kept
   })
 })

@@ -8,11 +8,13 @@ import { seedIfEmpty } from './seed'
 import { seedBases } from './seedBases'
 
 const TODAY = '2026-12-20'
-let byId: Map<number, Ingredient>
-let recipes: Map<number, Recipe>
+let byId: Map<string, Ingredient>
+let recipes: Map<string, Recipe>
 const food = (name: string) => [...byId.values()].find((i) => i.name === name)!
 const recipe = (seedId: string) => [...recipes.values()].find((r) => r.seedId === seedId)!
+let stockSeq = 0
 const stock = (name: string, qty: number, unit: PantryItem['unit'] = 'g', expiresOn = addDays(TODAY, 30)): PantryItem => ({
+  id: String(++stockSeq),
   ingredientId: food(name).id!,
   qty,
   unit,
@@ -75,12 +77,12 @@ describe('zero-prep essentials', () => {
 describe('batch cook run', () => {
   const chiliBatch = (): Batch => {
     const chili = recipe('base:big-pot-chili')
-    return { id: 1, recipeId: chili.id!, portions: 6, coastDays: 3, status: 'planned', remixPlan: [recipe('remix:chili-mac').id!], createdOn: TODAY }
+    return { id: '1', recipeId: chili.id!, portions: 6, coastDays: 3, status: 'planned', remixPlan: [recipe('remix:chili-mac').id!], createdOn: TODAY }
   }
 
   it('never asks you to buy an optional food', () => {
     const oats = recipe('base:overnight-oats')
-    const batch: Batch = { id: 2, recipeId: oats.id!, portions: 6, coastDays: 3, status: 'planned', remixPlan: [], createdOn: TODAY }
+    const batch: Batch = { id: '2', recipeId: oats.id!, portions: 6, coastDays: 3, status: 'planned', remixPlan: [], createdOn: TODAY }
     const list = buildRestock('batch', input({ batch }))
     expect(item(list, 'Rolled oats')).toBeTruthy()
     for (const name of ['Greek yogurt (nonfat)', 'Chia seeds', 'Honey']) expect(item(list, name)).toBeUndefined()
@@ -125,7 +127,7 @@ describe('3-day mini-run', () => {
 
   it('eats your portions first, every other one as a remix', () => {
     const chili = recipe('base:big-pot-chili')
-    const portions: Leftover[] = [{ id: 1, recipeId: chili.id, servingsLeft: 4, cookedOn: TODAY, expiresOn: addDays(TODAY, 3) }]
+    const portions: Leftover[] = [{ id: '1', recipeId: chili.id, servingsLeft: 4, cookedOn: TODAY, expiresOn: addDays(TODAY, 3) }]
     const list = buildRestock('mini', input({ portions, remixes: [recipe('remix:chili-mac')], plates: [recipe('plate:eggs-toast')] }))
     expect(item(list, 'Wheat pasta')).toMatchObject({ grams: 160 })
     // 6 meals less 4 portions: two plates
@@ -136,11 +138,11 @@ describe('3-day mini-run', () => {
 describe('the recommended tier', () => {
   it('is the batch run when a batch needs shopping, a mini-run when food is low, else essentials', () => {
     const chili = recipe('base:big-pot-chili')
-    const batch: Batch = { id: 1, recipeId: chili.id!, portions: 6, coastDays: 3, status: 'planned', remixPlan: [], createdOn: TODAY }
+    const batch: Batch = { id: '1', recipeId: chili.id!, portions: 6, coastDays: 3, status: 'planned', remixPlan: [], createdOn: TODAY }
     const withBatch = input({ batch })
     expect(recommendTier(withBatch, { batch: buildRestock('batch', withBatch) })).toBe('batch')
     expect(recommendTier(input(), {})).toBe('mini')
-    const fed = input({ portions: [{ recipeId: chili.id, servingsLeft: 4, cookedOn: TODAY, expiresOn: addDays(TODAY, 3) }] })
+    const fed = input({ portions: [{ id: 'p', recipeId: chili.id, servingsLeft: 4, cookedOn: TODAY, expiresOn: addDays(TODAY, 3) }] })
     expect(recommendTier(fed, {})).toBe('essentials')
   })
 })

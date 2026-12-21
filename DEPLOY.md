@@ -2,7 +2,9 @@
 
 The camera features (barcode and receipt scanning) only work on a secure (`https://`) address, and installing the app to your home screen needs one too. Your computer's `localhost` is secure, but your phone cannot reach it. So the finished app has to be hosted somewhere. Free static hosting is enough.
 
-**What goes online:** only the app's files (the same ones in the `dist` folder). **What stays on your phone:** all your data (pantry, recipes, plan, settings). Nothing you enter is uploaded. The app has no server and no account.
+**What goes online:** the app's files (the same ones in the `dist` folder). **What stays on your phone:** all your data (pantry, recipes, plan, settings). By default nothing you enter is uploaded: the app has no server and no account. If you turn on sync between devices (see [docs/sync.md](docs/sync.md)), your data is also stored in your own Dexie Cloud database, protected by your sign-in.
+
+**Hosting choice:** GitHub Pages (2b below). It is free, serves over HTTPS and adds no badge over the app. A workflow in `.github/workflows/deploy.yml` builds and publishes the app every time `main` is pushed. Live address: https://max0mars.github.io/meal-planner/ (Netlify was used before and put a "Powered by" badge over the buttons).
 
 **Heads up:** the online address is a different "place" for your browser than `localhost`, so it starts empty. Use **Settings > Your data > Save a backup** on the old copy and **Restore from a backup** on the new one if you want to bring anything across.
 
@@ -21,14 +23,24 @@ This makes a `dist` folder.
 3. Netlify gives you an address like `https://something-random.netlify.app`. You can rename it under **Site configuration > Change site name**.
 4. To update the app later, run `npm run build` again and drag the new `dist` folder onto the site's **Deploys** page.
 
-## 2b. Alternative: GitHub Pages
+## 2b. GitHub Pages (current)
 
-1. Create a free GitHub account and a new repository.
-2. Upload the **contents** of `dist` (not the folder itself) to the repository, on a branch called `gh-pages`, or to `main` with Pages pointed at it.
-3. In the repository, open **Settings > Pages**, pick that branch and the root folder, and save.
-4. Your address is `https://<your-username>.github.io/<repository-name>/`. The app already uses relative paths and hash links (`#/recipes`), so it works in that subfolder with nothing else to set up.
+One-time setup:
 
-The repository is public by default on a free account. That only exposes the app's code and the starter recipes. It does not expose anything you type into the app.
+1. In the repository on GitHub, open **Settings > Pages** and set **Source** to **GitHub Actions**.
+2. Merge or push to `main`. The **Deploy to GitHub Pages** workflow (Actions tab) builds the app and publishes it. You can also run it by hand from the Actions tab.
+3. Your address is `https://max0mars.github.io/meal-planner/`. The app uses relative paths and hash links (`#/recipes`), so it works in that subfolder with nothing else to set up.
+4. Allow the new address for sync: `npx dexie-cloud whitelist https://max0mars.github.io` (see [docs/sync.md](docs/sync.md)).
+
+The sync address is set in the workflow file (it is public by design). The repository is public on a free account. That only exposes the app's code and the starter recipes, not anything you type into the app.
+
+## 2a. Older option: Netlify drag and drop
+
+Build with `npm run build`, then drag the `dist` folder onto a Netlify site. Netlify's free plan shows a "Powered by Netlify" badge that can cover buttons; removing it is a paid feature.
+
+## 2c. Turning on sync
+
+Set `VITE_DEXIE_CLOUD_URL` before you build (in `.env.local` when you build on your own computer, or as an environment variable on the host), then follow [docs/sync.md](docs/sync.md). Without it, the build has no sync and works as before.
 
 ## 3. Install on your phone
 

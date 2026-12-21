@@ -8,7 +8,7 @@ import { pantryMatch } from './pantryMatch'
 import type { RestockInput } from './restock'
 import { useRecipeRows } from './useRecipeRows'
 
-export type Eatable = Recipe & { id: number }
+export type Eatable = Recipe & { id: string }
 
 /**
  * Everything the four main screens need, live: recipes with their checks, cooked portions, the pantry, batches,
@@ -28,8 +28,8 @@ export function useKitchen() {
     const today = todayIso()
     // what may be suggested: nothing you avoid, nothing you said you dislike, as you would make it
     const eatable: Eatable[] = kitchen.rows.filter((r) => r.safety.status !== 'excluded' && r.recipe.rating !== 'dislike').map((r) => r.recipe)
-    const resolved = new Map<number, Recipe>(kitchen.rows.map((r) => [r.recipe.id, r.recipe]))
-    const remixesOf = (baseId: number) => eatable.filter((r) => r.role === 'remix' && r.baseRecipeId === baseId)
+    const resolved = new Map<string, Recipe>(kitchen.rows.map((r) => [r.recipe.id, r.recipe]))
+    const remixesOf = (baseId: string) => eatable.filter((r) => r.role === 'remix' && r.baseRecipeId === baseId)
     return {
       ...kitchen,
       settings: kitchen.data.settings,
@@ -57,7 +57,7 @@ export type KitchenState = NonNullable<ReturnType<typeof useKitchen>>
  * What the restock lists are worked out from. Plates are offered by what you like and how much of them you have; the
  * batch is the planned one unless another is given.
  */
-export function restockInput(k: KitchenState, batch: Batch | undefined = k.batch): RestockInput {
+export function restockInput(k: KitchenState, batch: Omit<Batch, 'id'> | undefined = k.batch): RestockInput {
   const input = { portions: k.portions, recipes: k.eatable, pantry: k.freshPantry, byId: k.byId, today: k.today }
   const plates = k.eatable
     .filter((r) => r.role === 'plate')

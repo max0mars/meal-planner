@@ -8,11 +8,13 @@ import { seedBases } from './seedBases'
 import { nowCards, rescueIdeas, suggestBases, type SuggestInput } from './suggest'
 
 const TODAY = '2026-12-20'
-let byId: Map<number, Ingredient>
+let byId: Map<string, Ingredient>
 let recipes: (Recipe & { id: number })[]
 const food = (name: string) => [...byId.values()].find((i) => i.name === name)!
 const recipe = (seedId: string) => recipes.find((r) => r.seedId === seedId)!
+let stockSeq = 0
 const stock = (name: string, qty: number, unit: PantryItem['unit'] = 'g', expiresOn = addDays(TODAY, 30)): PantryItem => ({
+  id: String(++stockSeq),
   ingredientId: food(name).id!,
   qty,
   unit,
@@ -30,7 +32,7 @@ beforeAll(async () => {
 
 const input = (over: Partial<SuggestInput>): SuggestInput => ({ portions: [], recipes, pantry: [], byId, today: TODAY, ...over })
 const chiliPortion = (over: Partial<Leftover> = {}): Leftover => ({
-  id: 1,
+  id: '1',
   recipeId: recipe('base:big-pot-chili').id,
   name: 'Big-pot chili',
   servingsLeft: 3,
@@ -54,7 +56,7 @@ describe('what to eat now', () => {
   })
 
   it('leaves out remixes and plates you are missing something for, and frozen or past-date food', () => {
-    const cards = nowCards(input({ portions: [chiliPortion({ location: 'freezer', expiresOn: addDays(TODAY, 50) }), chiliPortion({ id: 2, expiresOn: addDays(TODAY, -1) })], pantry: [stock('Wheat pasta', 500)] }))
+    const cards = nowCards(input({ portions: [chiliPortion({ location: 'freezer', expiresOn: addDays(TODAY, 50) }), chiliPortion({ id: '2', expiresOn: addDays(TODAY, -1) })], pantry: [stock('Wheat pasta', 500)] }))
     expect(cards).toEqual([])
   })
 

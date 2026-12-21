@@ -19,12 +19,12 @@ beforeAll(async () => {
   await seedBases()
 })
 beforeEach(async () => {
-  await db.settings.update(1, { onboarded: true })
+  await db.settings.update('settings', { onboarded: true })
 })
 afterEach(async () => {
   cleanup()
   for (const t of [db.leftovers, db.pantryItems, db.batches, db.staples, db.shopRuns, db.mealLogs]) await t.clear()
-  const kept = await db.settings.get(1)
+  const kept = await db.settings.get('settings')
   await db.settings.put({ ...DEFAULT_SETTINGS, basesVersion: kept?.basesVersion, baseSeedIds: kept?.baseSeedIds, onboarded: true })
 })
 
@@ -37,11 +37,11 @@ const open = (path: string) =>
 const recipe = async (seedId: string) => (await db.recipes.filter((r) => r.seedId === seedId).first())!
 const food = async (name: string) => (await db.ingredients.where('name').equals(name).first())!
 async function stock(name: string, qty: number, unit: Unit = 'g', expiresOn = addDays(TODAY, 20)) {
-  return (await db.pantryItems.add({ ingredientId: (await food(name)).id!, qty, unit, purchasedOn: TODAY, expiresOn, location: 'fridge' })) as number
+  return (await db.pantryItems.add({ ingredientId: (await food(name)).id!, qty, unit, purchasedOn: TODAY, expiresOn, location: 'fridge' })) as string
 }
 async function waitingChili() {
   const chili = await recipe('base:big-pot-chili')
-  return (await db.batches.add({ recipeId: chili.id!, portions: 6, coastDays: 3, status: 'planned', plannedFor: addDays(TODAY, -2), remixPlan: [], createdOn: addDays(TODAY, -4) })) as number
+  return (await db.batches.add({ recipeId: chili.id!, portions: 6, coastDays: 3, status: 'planned', plannedFor: addDays(TODAY, -2), remixPlan: [], createdOn: addDays(TODAY, -4) })) as string
 }
 
 describe('a batch that did not get cooked', () => {
@@ -89,7 +89,7 @@ describe('a batch that did not get cooked', () => {
     expect(within(eggs).getByText('Nothing to buy')).toBeTruthy()
     // a quick base that uses up the mince before it turns
     const mince = within(sheet).getAllByText(/Uses up .*ground beef/)[0].closest('li')!
-    expect(within(mince).getByRole('link', { name: 'Batch cook' }).getAttribute('href')).toMatch(/^\/cook\/batch\?recipe=\d+$/)
+    expect(within(mince).getByRole('link', { name: 'Batch cook' }).getAttribute('href')).toMatch(/^\/cook\/batch\?recipe=[^&]+$/)
 
     fireEvent.click(within(eggs).getByRole('button', { name: 'Make it' }))
     expect(await screen.findByText('Logged Eggs on toast.')).toBeTruthy()
@@ -100,7 +100,7 @@ describe('a batch that did not get cooked', () => {
 describe('cooked food in the kitchen', () => {
   it('lists portions with how long they keep, and can freeze, thaw and toss them, with an Undo', async () => {
     const dal = await recipe('base:lentil-dal')
-    const id = (await db.leftovers.add({ recipeId: dal.id, name: 'Easy lentil dal', servingsLeft: 3, portionsTotal: 6, cookedOn: addDays(TODAY, -2), expiresOn: addDays(TODAY, 1), location: 'fridge' })) as number
+    const id = (await db.leftovers.add({ recipeId: dal.id, name: 'Easy lentil dal', servingsLeft: 3, portionsTotal: 6, cookedOn: addDays(TODAY, -2), expiresOn: addDays(TODAY, 1), location: 'fridge' })) as string
     open('/kitchen')
     expect(await screen.findByRole('heading', { name: /Cooked food/ })).toBeTruthy()
     const row = screen.getByText('Easy lentil dal').closest('li')!
@@ -146,7 +146,7 @@ describe('cooked food in the kitchen', () => {
     open('/kitchen')
     fireEvent.click(await screen.findByRole('button', { name: 'Change' }))
     const sheet = await screen.findByRole('dialog', { name: 'Always keep in' })
-    fireEvent.click(within(sheet).getByRole('button', { name: 'Stop keeping Eggs' }))
+    fireEvent.click(await within(sheet).findByRole('button', { name: 'Stop keeping Eggs' }))
     await waitFor(async () => expect(await db.staples.count()).toBe(0))
   })
 })

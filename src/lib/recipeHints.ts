@@ -37,7 +37,10 @@ export function unlistedStaples(recipe: Pick<Recipe, 'steps' | 'ingredients'>, f
 
   const claimed = new Set<string>()
   const found: UnlistedStaple[] = []
-  for (const food of foods) {
+  // in the order of the list above, not the order of the table, so "rice" is always White rice
+  const order = Object.keys(STAPLES)
+  const staples = foods.filter((f) => f.name in STAPLES).sort((a, b) => order.indexOf(a.name) - order.indexOf(b.name))
+  for (const food of staples) {
     const grams = STAPLES[food.name]
     if (grams == null || inRecipe.has(food.id!)) continue
     for (const term of [food.name, ...food.aliases].map(norm)) {

@@ -46,14 +46,14 @@ export function splitLabel(portions: number, split: Split): string {
  * Remixes for the days after the first, quickest first, cycled so no remix repeats until each has had a turn.
  * Day 1 is the base as it is, so the plan has `days - 1` entries.
  */
-export function remixPlan(remixes: Pick<Recipe, 'id' | 'estMinutes' | 'title'>[], days: number): number[] {
+export function remixPlan(remixes: Pick<Recipe, 'id' | 'estMinutes' | 'title'>[], days: number): string[] {
   const order = [...remixes].sort((a, b) => a.estMinutes - b.estMinutes || a.title.localeCompare(b.title))
   if (order.length === 0) return []
   return Array.from({ length: Math.max(0, days - 1) }, (_, i) => order[i % order.length].id!)
 }
 
 /** The next remix in the list after `current`, for swapping one day's remix with a tap. */
-export function nextRemix(remixIds: number[], current: number): number {
+export function nextRemix(remixIds: string[], current: string): string {
   if (remixIds.length === 0) return current
   const i = remixIds.indexOf(current)
   return remixIds[(i + 1) % remixIds.length]
@@ -74,7 +74,7 @@ export function batchSessions(batch: Pick<Batch, 'recipeId' | 'portions' | 'plan
 export function activeBatch<T extends Batch>(batches: T[]): T | undefined {
   return batches
     .filter((b) => b.status === 'planned')
-    .sort((a, b) => (a.plannedFor ?? '9999').localeCompare(b.plannedFor ?? '9999') || (a.id ?? 0) - (b.id ?? 0))[0]
+    .sort((a, b) => (a.plannedFor ?? '9999').localeCompare(b.plannedFor ?? '9999') || a.id.localeCompare(b.id))[0]
 }
 
 /** A planned batch whose day has gone by without it being cooked. */

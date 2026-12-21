@@ -1,3 +1,4 @@
+import { newId } from '../lib/ids'
 import { useEffect, useId, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useLiveQuery } from 'dexie-react-hooks'
@@ -96,7 +97,7 @@ export default function AddFoodSheet({
       await db.ingredients.update(editing.id, { ...fields, gramsPerPiece: built.gramsPerPiece, gramsPerMl: built.gramsPerMl })
       onSaved({ ...editing, ...fields, gramsPerPiece: built.gramsPerPiece, gramsPerMl: built.gramsPerMl })
     } else {
-      const id = (await db.ingredients.add(built)) as number
+      const id = await db.ingredients.add({ ...built, id: newId() })
       onSaved({ ...built, id })
     }
   }

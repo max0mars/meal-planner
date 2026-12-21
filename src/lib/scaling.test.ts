@@ -11,11 +11,13 @@ import {
   scaleLines,
 } from './scaling'
 
-const all: Ingredient[] = (seed as Ingredient[]).map((i, n) => ({ ...i, id: n + 1 }))
+const all: Ingredient[] = (seed as Ingredient[]).map((i, n) => ({ ...i, id: String(n + 1) }))
 const byId = new Map(all.map((i) => [i.id!, i]))
 const food = (name: string) => all.find((i) => i.name === name)!
 const line = (name: string, qty: number, unit: RecipeIngredient['unit'] = 'g'): RecipeIngredient => ({ ingredientId: food(name).id!, qty, unit })
+let stockSeq = 0
 const stock = (name: string, qty: number, unit: PantryItem['unit'] = 'g'): PantryItem => ({
+  id: String(++stockSeq),
   ingredientId: food(name).id!,
   qty,
   unit,

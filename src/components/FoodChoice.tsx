@@ -27,7 +27,7 @@ export default function FoodChoice({
   auto?: Ingredient
   levels: Map<string, Sensitivity>
   /** The food you picked, or undefined to let the app pick. */
-  onPick: (foodId: number | undefined) => void
+  onPick: (foodId: string | undefined) => void
 }) {
   const note = (food: Ingredient) => {
     const level = effectiveSensitivity(food, levels).level
@@ -40,7 +40,7 @@ export default function FoodChoice({
         className="time-select"
         aria-label={label}
         value={picked ? String(value.id) : AUTO}
-        onChange={(e) => onPick(e.target.value === AUTO ? undefined : Number(e.target.value))}
+        onChange={(e) => onPick(e.target.value === AUTO ? undefined : e.target.value)}
       >
         <option value={AUTO}>{auto ? `Choose for me (${auto.name})` : 'Choose for me'}</option>
         {options.map((food) => (

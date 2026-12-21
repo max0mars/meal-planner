@@ -43,7 +43,7 @@ const GROUP_TITLE: Record<string, string> = { expired: 'Past date: check it', so
 export default function Kitchen() {
   const [adding, setAdding] = useState(false)
   const [filter, setFilter] = useState<Filter>('all')
-  const [openId, setOpenId] = useState<number | null>(null)
+  const [openId, setOpenId] = useState<string | null>(null)
   const [scanning, setScanning] = useState(false)
   const [receiptNote, setReceiptNote] = useState('')
   const [removed, setRemoved] = useState<{ item: PantryItem; name: string } | null>(null)
@@ -72,8 +72,8 @@ export default function Kitchen() {
   const quickPicks = useMemo<QuickPicks>(() => {
     const allowed = (i: Ingredient) => effectiveSensitivity(i, levels).level !== 'major'
     const recent: Ingredient[] = []
-    const seen = new Set<number>()
-    const newestFirst = [...(items ?? [])].sort((a, b) => b.purchasedOn.localeCompare(a.purchasedOn) || (b.id ?? 0) - (a.id ?? 0))
+    const seen = new Set<string>()
+    const newestFirst = [...(items ?? [])].sort((a, b) => b.purchasedOn.localeCompare(a.purchasedOn) || b.id.localeCompare(a.id))
     for (const p of newestFirst) {
       const ing = byId.get(p.ingredientId)
       if (ing && !seen.has(ing.id!) && allowed(ing)) {

@@ -1,6 +1,7 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Download, Upload } from 'lucide-react'
 import { downloadTextFile } from '../lib/download'
+import { deleteOldDatabase, oldDatabaseExists } from '../lib/oldDatabase'
 import { backupFileName, BackupError, exportBackup, parseBackup, restoreBackup } from '../lib/backup'
 
 /**
@@ -11,6 +12,11 @@ export default function BackupPanel() {
   const fileRef = useRef<HTMLInputElement>(null)
   const [message, setMessage] = useState<{ kind: 'ok' | 'error'; text: string } | null>(null)
   const [pending, setPending] = useState<ReturnType<typeof parseBackup> | null>(null)
+
+  const [hasOld, setHasOld] = useState(false)
+  useEffect(() => {
+    oldDatabaseExists().then(setHasOld)
+  }, [])
 
   const save = async () => {
     downloadTextFile(backupFileName(), JSON.stringify(await exportBackup()), 'application/json')
@@ -55,6 +61,20 @@ export default function BackupPanel() {
         </button>
         <input ref={fileRef} type="file" accept="application/json,.json" hidden aria-label="Backup file" onChange={(e) => choose(e.target.files?.[0])} />
       </div>
+      {hasOld && (
+        <div className="notice" aria-label="Old data">
+          <p>An older copy of your data from before the update is still stored in this browser. The app no longer uses it. Delete it once you are sure you do not need it.</p>
+          <button
+            type="button"
+            onClick={async () => {
+              await deleteOldDatabase()
+              setHasOld(false)
+            }}
+          >
+            Delete the old copy
+          </button>
+        </div>
+      )}
       {pending && (
         <div className="notice" role="alertdialog" aria-label="Confirm restore">
           <p>

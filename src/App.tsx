@@ -3,6 +3,7 @@ import { Link, Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import { ChefHat, Refrigerator, ShoppingBasket, Utensils } from 'lucide-react'
 import './App.css'
 import BatchSetup from './pages/BatchSetup'
+import Display from './pages/Display'
 import Cook from './pages/Cook'
 import CookMode from './pages/CookMode'
 import Ingredients from './pages/Ingredients'
@@ -13,6 +14,12 @@ import RecipeEditor from './pages/RecipeEditor'
 import Recipes from './pages/Recipes'
 import Settings from './pages/Settings'
 import Shop from './pages/Shop'
+import PlanDay from './pages/PlanDay'
+import TimeInsights from './pages/TimeInsights'
+import Inbox from './pages/Inbox'
+import Routines from './pages/Routines'
+import CaptureButton from './time/CaptureButton'
+import CalendarSync from './time/CalendarSync'
 
 interface Tab {
   path: string
@@ -24,7 +31,7 @@ interface Tab {
 
 /** Four places, each answering one question: what can I eat, what do I have, what do I cook, what do I buy. */
 const TABS: Tab[] = [
-  { path: '/now', label: 'Now', Icon: Utensils, also: ['/settings', '/ingredients'] },
+  { path: '/now', label: 'Now', Icon: Utensils, also: ['/settings', '/ingredients', '/inbox', '/routines', '/time-insights', '/plan-day'] },
   { path: '/kitchen', label: 'Kitchen', Icon: Refrigerator },
   { path: '/cook', label: 'Cook', Icon: ChefHat, also: ['/recipes'] },
   { path: '/shop', label: 'Shop', Icon: ShoppingBasket },
@@ -44,6 +51,11 @@ export default function App() {
           <Route path="/cook/batch" element={<BatchSetup />} />
           <Route path="/cook/batch/:id/cook" element={<CookMode />} />
           <Route path="/shop" element={<Shop />} />
+          <Route path="/display" element={<Display />} />
+          <Route path="/plan-day" element={<PlanDay />} />
+          <Route path="/inbox" element={<Inbox />} />
+          <Route path="/time-insights" element={<TimeInsights />} />
+          <Route path="/routines" element={<Routines />} />
           <Route path="/recipes" element={<Recipes />} />
           <Route path="/recipes/new" element={<RecipeEditor />} />
           <Route path="/recipes/:id" element={<RecipeDetail />} />
@@ -59,6 +71,9 @@ export default function App() {
           <Route path="*" element={<Navigate to="/now" replace />} />
         </Routes>
       </main>
+      <CalendarSync />
+      {!/\/cook\/batch\/[^/]+\/cook$|^\/display$/.test(pathname) && <CaptureButton />}
+      {pathname !== '/display' && (
       <nav className="tabbar" aria-label="Main">
         {TABS.map((t) => (
           <Link key={t.path} to={t.path} className={isActive(t) ? 'tab active' : 'tab'} aria-current={isActive(t) ? 'page' : undefined}>
@@ -67,6 +82,7 @@ export default function App() {
           </Link>
         ))}
       </nav>
+      )}
     </div>
   )
 }

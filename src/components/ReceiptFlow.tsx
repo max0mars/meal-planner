@@ -21,7 +21,7 @@ export default function ReceiptFlow({
   onClose,
 }: {
   foods: Ingredient[]
-  onList: Set<number>
+  onList: Set<string>
   onDone: (added: number) => void
   onClose: () => void
 }) {

@@ -139,7 +139,7 @@ describe('repeated ingredients', () => {
     const id = (await db.recipes.add({
       title: 'Old fish pie', servings: 4, servingsPerMeal: 1, steps: ['Bake.'], estMinutes: 40, actualMinutesHistory: [],
       ingredients: [{ ingredientId: haddock.id!, qty: 250, unit: 'g' }, { ingredientId: haddock.id!, qty: 250, unit: 'g' }],
-    })) as number
+    })) as string
     open(`/recipes/${id}`)
     await screen.findByRole('heading', { name: 'Old fish pie' })
     expect(screen.getAllByText('Haddock')).toHaveLength(1)
@@ -158,7 +158,7 @@ describe('repeated ingredients', () => {
           { ingredientId: wheat.id!, qty: 340, unit: 'g', anyOf: [gf.id!], label: 'Pasta' },
           { ingredientId: onion.id!, qty: 1, unit: 'piece', optional: true },
         ],
-      })) as number
+      })) as string
     }
 
     it('shows each flexible line with its choice, and marks optional ones', async () => {

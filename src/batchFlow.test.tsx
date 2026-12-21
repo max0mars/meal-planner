@@ -18,12 +18,12 @@ beforeAll(async () => {
   await seedBases()
 })
 beforeEach(async () => {
-  await db.settings.update(1, { onboarded: true })
+  await db.settings.update('settings', { onboarded: true })
 })
 afterEach(async () => {
   cleanup()
   for (const t of [db.leftovers, db.pantryItems, db.batches, db.staples, db.shopRuns, db.mealLogs]) await t.clear()
-  const kept = await db.settings.get(1)
+  const kept = await db.settings.get('settings')
   await db.settings.put({ ...DEFAULT_SETTINGS, basesVersion: kept?.basesVersion, baseSeedIds: kept?.baseSeedIds, onboarded: true })
 })
 
@@ -36,7 +36,7 @@ const open = (path: string) =>
 const recipe = async (seedId: string) => (await db.recipes.filter((r) => r.seedId === seedId).first())!
 async function stock(name: string, qty: number, unit: Unit = 'g') {
   const f = (await db.ingredients.where('name').equals(name).first())!
-  return (await db.pantryItems.add({ ingredientId: f.id!, qty, unit, purchasedOn: TODAY, expiresOn: addDays(TODAY, 20), location: 'fridge' })) as number
+  return (await db.pantryItems.add({ ingredientId: f.id!, qty, unit, purchasedOn: TODAY, expiresOn: addDays(TODAY, 20), location: 'fridge' })) as string
 }
 
 describe('the Cook tab', () => {

@@ -69,7 +69,7 @@ export interface UrgencyGroup {
 
 /** Splits items into past-date / use-soon / later, each sorted by soonest expiry. */
 export function groupByUrgency(items: PantryItem[], today: string): UrgencyGroup[] {
-  const sorted = [...items].sort((a, b) => a.expiresOn.localeCompare(b.expiresOn) || (a.id ?? 0) - (b.id ?? 0))
+  const sorted = [...items].sort((a, b) => a.expiresOn.localeCompare(b.expiresOn) || a.id.localeCompare(b.id))
   const groups: UrgencyGroup[] = [
     { key: 'expired', title: 'Past date', items: [] },
     { key: 'soon', title: `Use in the next ${SOON_DAYS} days`, items: [] },

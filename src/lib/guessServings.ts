@@ -10,8 +10,3 @@ export function guessServings(category: string | null | undefined, totalKcal: nu
   while (totalKcal / servings < 120 && servings > 1) servings -= 1
   return servings
 }
-
-/** What the first release guessed (total calories / 600). Kept so existing installs can tell a guess from a value you set. */
-export function legacyServingsGuess(totalKcal: number): number {
-  return Math.min(8, Math.max(1, Math.round(totalKcal / 600)))
-}

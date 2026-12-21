@@ -1,9 +1,13 @@
+import type { BlockKind, WorkHours, WorkLocation } from './time/types'
+
 export type Sensitivity = 'safe' | 'light' | 'major'
 export type Unit = 'g' | 'ml' | 'tbsp' | 'tsp' | 'cup' | 'piece'
 export type StorageLocation = 'fridge' | 'freezer' | 'pantry'
 
 export interface Ingredient {
-  id?: number
+  /** When the row was last added or changed (ms). Set by the database; sync uses it to settle conflicts. */
+  updatedAt?: number
+  id: string
   name: string
   aliases: string[]
   category: string
@@ -31,13 +35,17 @@ export interface Ingredient {
 
 /** Your sensitivity level for a whole category (e.g. gluten = major). Missing row = safe. */
 export interface TagSensitivity {
+  /** When the row was last added or changed (ms). Set by the database; sync uses it to settle conflicts. */
+  updatedAt?: number
   tag: string
   sensitivity: Sensitivity
 }
 
 export interface PantryItem {
-  id?: number
-  ingredientId: number
+  /** When the row was last added or changed (ms). Set by the database; sync uses it to settle conflicts. */
+  updatedAt?: number
+  id: string
+  ingredientId: string
   qty: number
   unit: Unit
   purchasedOn: string // ISO date
@@ -47,13 +55,13 @@ export interface PantryItem {
 
 export interface RecipeIngredient {
   /** The food. On a flexible line, the default choice. */
-  ingredientId: number
+  ingredientId: string
   qty: number
   unit: Unit
   /** The recipe works without it. Left out when it is not safe for you (see src/lib/flexible.ts). */
   optional?: boolean
   /** Flexible line: these foods can be used instead of the default. */
-  anyOf?: number[]
+  anyOf?: string[]
   /** Flexible line: any food in this category (an id from src/data/categories.ts, such as "meat") can be used. */
   anyCategory?: string
   /** What a flexible line is called, such as "Meat" or "Pasta sauce". */
@@ -65,7 +73,9 @@ export interface RecipeIngredient {
 }
 
 export interface Recipe {
-  id?: number
+  /** When the row was last added or changed (ms). Set by the database; sync uses it to settle conflicts. */
+  updatedAt?: number
+  id: string
   title: string
   servings: number
   /** How many servings you actually eat in one meal (calibrated over time). */
@@ -91,11 +101,6 @@ export interface Recipe {
   /** Your verdict. A disliked recipe is never suggested by the planner. */
   rating?: 'like' | 'dislike'
   /**
-   * Only on data from an earlier version, which saved a meal of plain foods as a hidden recipe. Those are moved onto their
-   * meals (`MealPlanEntry.foods`) when the app starts, and the recipe deleted.
-   */
-  adhoc?: boolean
-  /**
    * What the recipe is for in the eat-when-you-can model: a big forgiving batch (`base`), a quick way to eat a base's
    * portions (`remix`), or something you put together with no cooking (`plate`). Missing for library recipes.
    */
@@ -109,7 +114,7 @@ export interface Recipe {
   /** The cooked food freezes well. */
   freezes?: boolean
   /** On a remix: the base it turns into something else. */
-  baseRecipeId?: number
+  baseRecipeId?: string
   /** On a remix: how many portions of the base one meal uses. */
   portionsUsed?: number
   /** On a remix, the base's seedId as shipped, so the link can be made on each install. */
@@ -120,68 +125,26 @@ export type RecipeRole = 'base' | 'remix' | 'plate'
 
 export type MealSlot = 'breakfast' | 'lunch' | 'dinner' | 'snack'
 
-/** What a meal slot is for when no recipe has been chosen: eat leftovers, eat out, something quick, or let the planner choose. */
-export type SlotConstraint = 'leftovers' | 'out' | 'quick' | 'any'
-
-export interface MealPlanEntry {
-  id?: number
-  date: string
-  slot: MealSlot
-  /** Missing while the slot is a constraint that has not been filled yet, when you are eating out, or for a meal of plain foods. */
-  recipeId?: number
-  /**
-   * A meal of plain foods, with no recipe ("3 eggs, a slice of toast and an apple"): each food and how much of it, for
-   * this one meal. Set instead of `recipeId`.
-   */
-  foods?: RecipeIngredient[]
-  /** Eating out: the calories and protein you say it had, when you know or can guess. */
-  outKcal?: number
-  outProtein?: number
-  servingsPlanned: number
-  status: 'planned' | 'cooked' | 'skipped'
-  /** What you asked for. Kept after the planner fills the slot, so planning again keeps it. */
-  constraint?: SlotConstraint
-  /** When you eat this meal (HH:MM), if not the usual time for the slot. */
-  eatAt?: string
-  /** Set when the meal this was eaten as leftovers from was deleted, so it now needs cooking itself. Cleared when you change or dismiss it. */
-  cookDeleted?: boolean
-  /** What making this meal took from the pantry, so Undo can put it back. */
-  usedPantry?: UsedPantry[]
-  /**
-   * Foods (ingredient ids) you are borrowing for this meal, from a shared fridge: they count towards its calories, but
-   * are never taken from your pantry or put on your shopping list. Only ever set by you.
-   */
-  borrowed?: number[]
-}
-
 /** One pantry item that making a meal took food from. */
 export interface UsedPantry {
-  id: number
+  id: string
   /** How much was taken, in the item's own unit. */
   took: number
   /** The item as it was before, so it can be put back if it was used up and removed. */
   before: PantryItem
 }
 
-/** A grocery trip, placed before, between or after the day's meals. */
-export interface Trip {
-  id?: number
-  date: string
-  /** The meal it comes after, or 'start' for before the first meal of the day. */
-  after: MealSlot | 'start'
-  time: string
-  note?: string
-}
-
 /** Cooked food waiting to be eaten, counted in portions. */
 export interface Leftover {
-  id?: number
+  /** When the row was last added or changed (ms). Set by the database; sync uses it to settle conflicts. */
+  updatedAt?: number
+  id: string
   /** The recipe it was cooked from, when there is one. */
-  recipeId?: number
+  recipeId?: string
   /** What it is called, such as "Big-pot chili". Falls back to the recipe's title. */
   name?: string
   /** The batch cook it came from. */
-  batchId?: number
+  batchId?: string
   /** Portions still there. */
   servingsLeft: number
   /** Portions there were when it was put away. */
@@ -197,28 +160,32 @@ export interface Leftover {
 export type MealLogKind = 'portion' | 'recipe' | 'plate' | 'foods' | 'out'
 
 export interface MealLog {
-  id?: number
+  /** When the row was last added or changed (ms). Set by the database; sync uses it to settle conflicts. */
+  updatedAt?: number
+  id: string
   date: string
   /** When you ate (ISO date and time). */
   at?: string
   kind?: MealLogKind
   /** What it was, in words, such as "Chili nachos". */
   label?: string
-  recipeId?: number
-  leftoverId?: number
+  recipeId?: string
+  leftoverId?: string
   servingsEaten: number
   kcal: number
   protein: number
   flareUp?: boolean
   /** What eating it took from the kitchen, so Undo can put it back: pantry food and portions. */
   usedPantry?: UsedPantry[]
-  usedPortions?: { id: number; took: number; before: Leftover }[]
+  usedPortions?: { id: string; took: number; before: Leftover }[]
 }
 
 /** A big cook you plan to do once, which covers a few days of eating. */
 export interface Batch {
-  id?: number
-  recipeId: number
+  /** When the row was last added or changed (ms). Set by the database; sync uses it to settle conflicts. */
+  updatedAt?: number
+  id: string
+  recipeId: string
   /** Portions to cook. */
   portions: number
   /** Days of eating it is meant to cover. */
@@ -227,14 +194,16 @@ export interface Batch {
   plannedFor?: string
   status: 'planned' | 'cooked' | 'dropped'
   /** Remixes (recipe ids) for the days after the first, in order. */
-  remixPlan: number[]
+  remixPlan: string[]
   createdOn: string
   cookedOn?: string
 }
 
 /** A food you like to always have in, and how much counts as "stocked". */
 export interface Staple {
-  ingredientId: number
+  /** When the row was last added or changed (ms). Set by the database; sync uses it to settle conflicts. */
+  updatedAt?: number
+  ingredientId: string
   keepQty: number
   unit: Unit
 }
@@ -242,7 +211,7 @@ export interface Staple {
 export type RestockTier = 'essentials' | 'mini' | 'batch'
 
 export interface ShopRunItem {
-  ingredientId: number
+  ingredientId: string
   /** How much to buy, in grams. */
   grams: number
   /** Show the amount in pieces ("6 eggs"). */
@@ -256,17 +225,35 @@ export interface ShopRunItem {
 
 /** A shopping list as it was when you chose a restock tier. It does not change under you while you shop. */
 export interface ShopRun {
-  id?: number
+  /** When the row was last added or changed (ms). Set by the database; sync uses it to settle conflicts. */
+  updatedAt?: number
+  id: string
   tier: RestockTier
   createdOn: string
   status: 'active' | 'done'
   items: ShopRunItem[]
   /** The batch a Batch Cook Run is for. */
-  batchId?: number
+  batchId?: string
+}
+
+/** How the wall display warns you about changes of activity. */
+export interface AlertSettings {
+  /** Minutes before something starts or ends to warn, such as [10, 2]. Empty means no warnings. */
+  leadMin: number[]
+  /** A soft chime with each warning. */
+  sound: boolean
+  /** No warnings between these times (HH:MM). May cross midnight. */
+  quietFrom?: string
+  quietTo?: string
+  /** The display goes dim between these times (HH:MM). */
+  dimFrom?: string
+  dimTo?: string
 }
 
 export interface Settings {
-  id: 1
+  /** When the row was last added or changed (ms). Set by the database; sync uses it to settle conflicts. */
+  updatedAt?: number
+  id: 'settings'
   kcalTarget: number
   proteinTarget: number
   /** Default light-sensitivity cap as a share of recipe weight. */
@@ -298,6 +285,20 @@ export interface Settings {
   showNutrition?: boolean
   /** After this many hours without logging anything, Now gently puts the easiest option first. 0 is off. */
   eatNudgeHours?: number
+  /** Your work hours by weekday. Missing means Monday to Friday, 09:00 to 17:00. */
+  workHours?: WorkHours
+  /** Where you work on a particular day (YYYY-MM-DD), when it is not the usual place for that weekday. */
+  workLocations?: Record<string, WorkLocation>
+  /** From this time of day, Now offers to plan tomorrow (HH:MM). Missing means 19:00. */
+  planPromptTime?: string
+  /** Days (YYYY-MM-DD) whose planning prompt you dismissed, so it is not shown again for them. */
+  planPromptDismissed?: string[]
+  /** Tasks that did not fit one day and were put off to another, to appear in that day's plan. */
+  planCarryOver?: { date: string; items: { title: string; durationMin: number; kind: BlockKind }[] }
+  /** The link to Google Calendar: your worker's address, its shared secret, and which calendar to use. Missing means not connected. */
+  calendar?: { workerUrl: string; secret: string; calendarId: string }
+  /** Warnings and the wall display. Missing means the defaults in time/alerts.ts. */
+  alerts?: AlertSettings
   /** You have been through the first-run setup (or skipped it). */
   onboarded?: boolean
   /** Which release of the bases, remixes and plates has been added, and every one ever added (see seedBases.ts). */

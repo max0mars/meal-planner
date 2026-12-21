@@ -10,7 +10,7 @@ import { useRecipeRows } from '../lib/useRecipeRows'
 import type { Recipe } from '../types'
 
 const NONE: never[] = []
-const NO_INGREDIENTS = new Map<number, Ingredient>()
+const NO_INGREDIENTS = new Map<string, Ingredient>()
 
 export default function Recipes() {
   const kitchen = useRecipeRows()

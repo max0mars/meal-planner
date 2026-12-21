@@ -28,7 +28,7 @@ export default function BatchSetup() {
   )
 }
 
-function PickBase({ k, onPick }: { k: KitchenState; onPick: (id: number) => void }) {
+function PickBase({ k, onPick }: { k: KitchenState; onPick: (id: string) => void }) {
   const [all, setAll] = useState(false)
   const suggested = suggestBases({ portions: k.portions, recipes: k.eatable, pantry: k.freshPantry, byId: k.byId, today: k.today })
   const rest = k.eatable.filter((r) => r.role === 'base' && !suggested.some((s) => s.recipe.id === r.id))
@@ -77,6 +77,7 @@ function Setup({ k, base, onChange }: { k: KitchenState; base: Eatable; onChange
   const [plan, setPlan] = useState(() => remixPlan(remixes, days))
   const [when, setWhen] = useState<When>('whenever')
   const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string | null>(null)
 
   const portions = portionsToCook(days, ppd, ready)
   const split = splitPortions(portions, base, ppd, ready)
@@ -93,12 +94,18 @@ function Setup({ k, base, onChange }: { k: KitchenState; base: Eatable; onChange
 
   const save = async (then: 'cook' | 'shop' | 'plan') => {
     setBusy(true)
-    const id = await planBatch(batch)
-    if (then === 'shop') {
-      await startShopRun('batch', list.items, id)
-      navigate('/shop')
-    } else if (then === 'cook') navigate(`/cook/batch/${id}/cook`)
-    else navigate('/cook')
+    setError(null)
+    try {
+      const id = await planBatch(batch)
+      if (then === 'shop') {
+        await startShopRun('batch', list.items, id)
+        navigate('/shop')
+      } else if (then === 'cook') navigate(`/cook/batch/${id}/cook`)
+      else navigate('/cook')
+    } catch (e) {
+      setBusy(false)
+      setError(`That did not save: ${e instanceof Error ? e.message : String(e)}`)
+    }
   }
 
   return (
@@ -179,6 +186,11 @@ function Setup({ k, base, onChange }: { k: KitchenState; base: Eatable; onChange
           </p>
         )}
       </div>
+      {error && (
+        <p className="hint" role="alert">
+          {error}
+        </p>
+      )}
       <div className="actions">
         {needed.length === 0 ? (
           <button type="button" className="btn-primary" disabled={busy} onClick={() => save('cook')}>

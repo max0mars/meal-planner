@@ -49,14 +49,14 @@ const categoryRank = (c: string) => {
  */
 export function buildShoppingList(
   sessions: CookSession[],
-  recipes: Map<number, Recipe>,
-  byId: Map<number, Ingredient>,
+  recipes: Map<string, Recipe>,
+  byId: Map<string, Ingredient>,
   pantry: PantryItem[],
 ): ShoppingList {
-  const needs = new Map<number, ShopItem>()
-  const cupboard = new Map<number, Ingredient>()
-  const unweighed = new Map<number, Ingredient>()
-  const nonPieces = new Set<number>()
+  const needs = new Map<string, ShopItem>()
+  const cupboard = new Map<string, Ingredient>()
+  const unweighed = new Map<string, Ingredient>()
+  const nonPieces = new Set<string>()
 
   for (const session of sessions) {
     const recipe = session.foods ? { title: foodsTitle(session.foods, byId), ...foodsAsRecipe(session.foods) } : recipes.get(session.recipeId)

@@ -31,3 +31,9 @@ public/ocr
 .env.*
 !.env.example
 .claude/settings.local.json
+
+# Dexie Cloud: the client secrets file made by `npx dexie-cloud create` (the database URL itself is public)
+dexie-cloud.key
+
+# Local Netlify folder
+.netlify

@@ -94,7 +94,7 @@ export interface DraftCheck {
   warnings: string[]
 }
 
-export function checkDraft(d: FoodDraft, existing: Ingredient[], editingId?: number): DraftCheck {
+export function checkDraft(d: FoodDraft, existing: Ingredient[], editingId?: string): DraftCheck {
   const errors: DraftCheck['errors'] = {}
   const warnings: string[] = []
 

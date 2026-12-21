@@ -26,7 +26,7 @@ export default function ScalePanel({
 }: {
   servings: number
   lines: RecipeIngredient[]
-  byId: Map<number, Ingredient>
+  byId: Map<string, Ingredient>
   pantry: PantryItem[]
   target: number | null
   onTarget: (servings: number | null) => void

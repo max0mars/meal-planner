@@ -12,7 +12,7 @@ import { seedBaselineRecipes } from './lib/seedRecipes'
 import type { Unit } from './types'
 
 // Thai beef stir-fry makes 4: 400 g beef, 2 tbsp oil, 1 chilli, 2 tbsp oyster sauce, 10 g basil.
-let id: number
+let id: string
 
 beforeAll(async () => {
   await seedIfEmpty()

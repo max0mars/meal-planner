@@ -4,7 +4,7 @@ import { addDays } from './expiry'
 import { FREEZER_DAYS, coverageLabel, daysCovered, eatFirst, freezeChanges, portionStatus, portionWhen, readyPortions, thawChanges } from './portions'
 
 const TODAY = '2026-12-20'
-const p = (over: Partial<Leftover>): Leftover => ({ recipeId: 1, servingsLeft: 2, cookedOn: TODAY, expiresOn: addDays(TODAY, 3), ...over })
+const p = (over: Partial<Leftover>): Leftover => ({ id: 'l', recipeId: '1', servingsLeft: 2, cookedOn: TODAY, expiresOn: addDays(TODAY, 3), ...over })
 
 describe('portion status', () => {
   it('says how urgent cooked food is, and frozen food is never urgent', () => {
@@ -25,11 +25,11 @@ describe('portion status', () => {
 
 describe('eat first', () => {
   it('orders fridge food by eat-by date, then the freezer, and skips empty entries', () => {
-    const later = p({ id: 1, expiresOn: addDays(TODAY, 3) })
-    const sooner = p({ id: 2, expiresOn: addDays(TODAY, 1) })
-    const frozen = p({ id: 3, expiresOn: addDays(TODAY, 40), location: 'freezer' })
-    const empty = p({ id: 4, servingsLeft: 0, expiresOn: TODAY })
-    expect(eatFirst([frozen, later, empty, sooner]).map((x) => x.id)).toEqual([2, 1, 3])
+    const later = p({ id: '1', expiresOn: addDays(TODAY, 3) })
+    const sooner = p({ id: '2', expiresOn: addDays(TODAY, 1) })
+    const frozen = p({ id: '3', expiresOn: addDays(TODAY, 40), location: 'freezer' })
+    const empty = p({ id: '4', servingsLeft: 0, expiresOn: TODAY })
+    expect(eatFirst([frozen, later, empty, sooner]).map((x) => x.id)).toEqual(['2', '1', '3'])
   })
 })
 
@@ -52,13 +52,13 @@ describe('days of food ready', () => {
 
 describe('freezing and thawing', () => {
   it('freezes all of an entry in place, with a long eat-by date', () => {
-    const { update, add } = freezeChanges(p({ id: 1, servingsLeft: 2 }), 2, TODAY)
+    const { update, add } = freezeChanges(p({ id: '1', servingsLeft: 2 }), 2, TODAY)
     expect(update).toEqual({ location: 'freezer', expiresOn: addDays(TODAY, FREEZER_DAYS) })
     expect(add).toBeUndefined()
   })
 
   it('freezes some of an entry as a new one, leaving the rest in the fridge', () => {
-    const { update, add } = freezeChanges(p({ id: 1, servingsLeft: 5, name: 'Chili' }), 2, TODAY)
+    const { update, add } = freezeChanges(p({ id: '1', servingsLeft: 5, name: 'Chili' }), 2, TODAY)
     expect(update).toEqual({ servingsLeft: 3 })
     expect(add).toMatchObject({ servingsLeft: 2, location: 'freezer', name: 'Chili' })
     expect(add).not.toHaveProperty('id')

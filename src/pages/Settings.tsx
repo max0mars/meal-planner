@@ -4,6 +4,9 @@ import { Link } from 'react-router-dom'
 import { ChevronRight } from 'lucide-react'
 import { db, withDefaults, type ResolvedSettings } from '../db'
 import BackupPanel from '../components/BackupPanel'
+import AlertsPanel from '../components/AlertsPanel'
+import CalendarPanel from '../components/CalendarPanel'
+import SyncPanel from '../components/SyncPanel'
 import { CUISINE_REGIONS, cuisineRegion, normalizeRegions } from '../lib/cuisine'
 import { useSettings } from '../lib/useKitchenData'
 import type { Settings as SettingsType } from '../types'
@@ -86,7 +89,7 @@ export default function Settings() {
   // and both count, instead of the second overwriting the first with a stale copy.
   const update = (change: Partial<SettingsType> | ((latest: ResolvedSettings) => Partial<SettingsType>)) =>
     db.transaction('rw', db.settings, async () => {
-      const latest = withDefaults(await db.settings.get(1))
+      const latest = withDefaults(await db.settings.get('settings'))
       const next = { ...latest, ...(typeof change === 'function' ? change(latest) : change) }
       // the older on/off flag follows the list of cuisines, so both always agree
       await db.settings.put({ ...next, preferFamiliar: (next.preferredCuisines?.length ?? 0) > 0 })
@@ -103,6 +106,30 @@ export default function Settings() {
         <span>
           <strong>Foods and sensitivities</strong>
           <span className="hint">Mark what to limit or avoid, and add your own foods.</span>
+        </span>
+        <ChevronRight size={24} aria-hidden />
+      </Link>
+
+      <Link to="/inbox" className="setting-link">
+        <span>
+          <strong>Inbox</strong>
+          <span className="hint">Thoughts you captured, waiting to go in a day.</span>
+        </span>
+        <ChevronRight size={24} aria-hidden />
+      </Link>
+
+      <Link to="/routines" className="setting-link">
+        <span>
+          <strong>Routines</strong>
+          <span className="hint">Things that repeat: medication, chores, bills.</span>
+        </span>
+        <ChevronRight size={24} aria-hidden />
+      </Link>
+
+      <Link to="/time-insights" className="setting-link">
+        <span>
+          <strong>How long things take</strong>
+          <span className="hint">What you planned next to what it really took.</span>
         </span>
         <ChevronRight size={24} aria-hidden />
       </Link>
@@ -203,6 +230,12 @@ export default function Settings() {
           Clear all
         </button>
       )}
+
+      <SyncPanel />
+
+      <CalendarPanel />
+
+      <AlertsPanel />
 
       <BackupPanel />
     </section>

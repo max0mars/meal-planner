@@ -10,7 +10,7 @@ import { seedIfEmpty } from './seed'
 import { toGrams } from './units'
 
 // Real seeded ingredients, with ids assigned the way the database would.
-const all: Ingredient[] = (seed as Ingredient[]).map((i, n) => ({ ...i, id: n + 1 }))
+const all: Ingredient[] = (seed as Ingredient[]).map((i, n) => ({ ...i, id: String(n + 1) }))
 const byName = (name: string) => all.find((i) => i.name === name)!
 const byId = new Map(all.map((i) => [i.id!, i]))
 const line = (name: string, qty: number, unit: Recipe['ingredients'][number]['unit'] = 'g') => ({ ingredientId: byName(name).id!, qty, unit })
@@ -481,13 +481,6 @@ describe('servings guess', () => {
     expect(guessServings('Beef', 7000)).toBe(8) // 6 servings would still be 1167 kcal each
     expect(guessServings('Side', 200)).toBe(1) // a sauce or dressing
     expect(guessServings('Vegetarian', 300)).toBe(2)
-  })
-
-  it('reproduces the first release guess so older installs can be corrected', async () => {
-    const { legacyServingsGuess } = await import('./guessServings')
-    expect(legacyServingsGuess(763)).toBe(1)
-    expect(legacyServingsGuess(1900)).toBe(3)
-    expect(legacyServingsGuess(99999)).toBe(8)
   })
 })
 

@@ -49,7 +49,6 @@ afterEach(async () => {
   cleanup()
   vi.unstubAllGlobals()
   await db.pantryItems.clear()
-  await db.mealPlan.clear()
   await db.recipes.clear()
   await db.settings.put({ ...DEFAULT_SETTINGS })
 })

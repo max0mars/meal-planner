@@ -11,7 +11,7 @@ import { takeFromPantry } from './takeFromPantry'
 const nowIso = () => new Date().toISOString()
 
 /** Takes what a recipe needs out of the pantry, and returns what it took so it can be put back. */
-async function takeFood(recipe: Pick<Recipe, 'ingredients' | 'servings'>, servings: number, byId: Map<number, Ingredient>, today: string): Promise<UsedPantry[]> {
+async function takeFood(recipe: Pick<Recipe, 'ingredients' | 'servings'>, servings: number, byId: Map<string, Ingredient>, today: string): Promise<UsedPantry[]> {
   const { changes, used } = takeFromPantry(recipe, servings, await db.pantryItems.toArray(), byId, today)
   for (const c of changes) {
     if (c.qty > 0) await db.pantryItems.update(c.item.id!, { qty: c.qty })
@@ -29,7 +29,7 @@ async function takePortions(p: Leftover, count: number): Promise<NonNullable<Mea
 }
 
 /** Eat one (or more) portions of cooked food. Returns the log entry's id, for Undo. */
-export function eatPortion(id: number, info: { label: string; kcal: number; protein: number }, count = 1): Promise<number | undefined> {
+export function eatPortion(id: string, info: { label: string; kcal: number; protein: number }, count = 1): Promise<string | undefined> {
   return db.transaction('rw', db.leftovers, db.mealLogs, async () => {
     const p = await db.leftovers.get(id)
     if (!p || p.servingsLeft <= 0) return undefined
@@ -45,7 +45,7 @@ export function eatPortion(id: number, info: { label: string; kcal: number; prot
       kcal: info.kcal * used.took,
       protein: info.protein * used.took,
       usedPortions: [used],
-    })) as number
+    })) as string
   })
 }
 
@@ -53,7 +53,7 @@ export function eatPortion(id: number, info: { label: string; kcal: number; prot
  * Make and eat a plate, a remix or any recipe, one meal's worth: what it needs is taken from the pantry, and a remix also
  * takes its portions of the base (the ones to eat first). Returns the log entry's id, for Undo.
  */
-export function eatRecipe(recipe: Recipe & { id: number }, byId: Map<number, Ingredient>): Promise<number> {
+export function eatRecipe(recipe: Recipe & { id: string }, byId: Map<string, Ingredient>): Promise<string> {
   const today = todayIso()
   return db.transaction('rw', [db.pantryItems, db.leftovers, db.mealLogs, db.recipes], async () => {
     const servings = recipe.servingsPerMeal || 1
@@ -91,17 +91,17 @@ export function eatRecipe(recipe: Recipe & { id: number }, byId: Map<number, Ing
       protein,
       usedPantry: usedPantry.length > 0 ? usedPantry : undefined,
       usedPortions: usedPortions.length > 0 ? usedPortions : undefined,
-    })) as number
+    })) as string
   })
 }
 
 /** "I ate something else": counted as a meal, with numbers only if you give them. */
-export function logOther(label = 'Something else', numbers: { kcal?: number; protein?: number } = {}): Promise<number> {
-  return db.mealLogs.add({ date: todayIso(), at: nowIso(), kind: 'out', label, servingsEaten: 1, kcal: numbers.kcal ?? 0, protein: numbers.protein ?? 0 }) as Promise<number>
+export function logOther(label = 'Something else', numbers: { kcal?: number; protein?: number } = {}): Promise<string> {
+  return db.mealLogs.add({ date: todayIso(), at: nowIso(), kind: 'out', label, servingsEaten: 1, kcal: numbers.kcal ?? 0, protein: numbers.protein ?? 0 }) as Promise<string>
 }
 
 /** Undo eating: the log entry goes, and any food and portions it took are put back as they were. */
-export function undoLog(id: number) {
+export function undoLog(id: string) {
   return db.transaction('rw', db.pantryItems, db.leftovers, db.mealLogs, async () => {
     const log = await db.mealLogs.get(id)
     if (!log) return
@@ -121,7 +121,7 @@ export function undoLog(id: number) {
 
 // ---------- portions ----------
 
-export function freezePortions(id: number, count: number) {
+export function freezePortions(id: string, count: number) {
   return db.transaction('rw', db.leftovers, async () => {
     const p = await db.leftovers.get(id)
     if (!p) return
@@ -131,17 +131,17 @@ export function freezePortions(id: number, count: number) {
   })
 }
 
-export function thawPortions(id: number) {
+export function thawPortions(id: string) {
   return db.leftovers.update(id, thawChanges(todayIso()))
 }
 
 /** "Still good": a couple more days for food past its date that you have checked. */
-export function keepPortions(id: number) {
+export function keepPortions(id: string) {
   return db.leftovers.update(id, { expiresOn: addDays(todayIso(), KEEP_EXTRA_DAYS) })
 }
 
 /** Throws the food away. Returns it, so it can be put back with Undo. */
-export async function tossPortions(id: number): Promise<Leftover | undefined> {
+export async function tossPortions(id: string): Promise<Leftover | undefined> {
   const p = await db.leftovers.get(id)
   if (p) await db.leftovers.delete(id)
   return p
@@ -153,21 +153,21 @@ export function restorePortions(p: Leftover) {
 
 // ---------- batches ----------
 
-export function planBatch(batch: Omit<Batch, 'id' | 'status' | 'createdOn'>): Promise<number> {
-  return db.batches.add({ ...batch, status: 'planned', createdOn: todayIso() }) as Promise<number>
+export function planBatch(batch: Omit<Batch, 'id' | 'status' | 'createdOn'>): Promise<string> {
+  return db.batches.add({ ...batch, status: 'planned', createdOn: todayIso() }) as Promise<string>
 }
 
-export function updateBatch(id: number, changes: Partial<Batch>) {
+export function updateBatch(id: string, changes: Partial<Batch>) {
   return db.batches.update(id, changes)
 }
 
 /** "Later": the batch stays planned, with no day, so it can never be late. */
-export function batchLater(id: number) {
+export function batchLater(id: string) {
   return db.batches.update(id, { plannedFor: undefined })
 }
 
 /** "Not happening": the batch is dropped. What you bought for it stays in the kitchen. */
-export function dropBatch(id: number) {
+export function dropBatch(id: string) {
   return db.batches.update(id, { status: 'dropped' })
 }
 
@@ -176,10 +176,10 @@ export function dropBatch(id: number) {
  * recipe keeps) and the freezer. `recipe` is the base as you cooked it.
  */
 export function cookBatch(
-  id: number,
-  recipe: Recipe & { id: number },
+  id: string,
+  recipe: Recipe & { id: string },
   split: { fridge: number; freezer: number },
-  byId: Map<number, Ingredient>,
+  byId: Map<string, Ingredient>,
 ): Promise<void> {
   const today = todayIso()
   return db.transaction('rw', db.batches, db.pantryItems, db.leftovers, async () => {
@@ -200,21 +200,22 @@ export function setStaple(staple: Staple) {
   return db.staples.put(staple)
 }
 
-export function removeStaple(ingredientId: number) {
+export function removeStaple(ingredientId: string) {
   return db.staples.delete(ingredientId)
 }
 
 // ---------- shopping runs ----------
 
 /** Starts a shopping run from a list. Any run still open is closed: there is only ever one list to shop from. */
-export function startShopRun(tier: RestockTier, items: ShopRunItem[], batchId?: number): Promise<number> {
+export function startShopRun(tier: RestockTier, items: ShopRunItem[], batchId?: string): Promise<string> {
   return db.transaction('rw', db.shopRuns, async () => {
-    await db.shopRuns.where('status').equals('active').modify({ status: 'done' })
-    return (await db.shopRuns.add({ tier, items, batchId, createdOn: todayIso(), status: 'active' })) as number
+    const open = await db.shopRuns.where('status').equals('active').primaryKeys()
+    for (const id of open) await db.shopRuns.update(id, { status: 'done' })
+    return (await db.shopRuns.add({ tier, items, batchId, createdOn: todayIso(), status: 'active' })) as string
   })
 }
 
-export function toggleShopItem(runId: number, ingredientId: number) {
+export function toggleShopItem(runId: string, ingredientId: string) {
   return db.transaction('rw', db.shopRuns, async () => {
     const run = await db.shopRuns.get(runId)
     if (!run) return
@@ -223,7 +224,7 @@ export function toggleShopItem(runId: number, ingredientId: number) {
 }
 
 /** Done shopping: everything ticked goes into the kitchen with its use-by date, and the run is closed. */
-export function finishShopRun(runId: number, byId: Map<number, Ingredient>): Promise<number> {
+export function finishShopRun(runId: string, byId: Map<string, Ingredient>): Promise<number> {
   const today = todayIso()
   return db.transaction('rw', db.shopRuns, db.pantryItems, async () => {
     const run = await db.shopRuns.get(runId)
@@ -235,6 +236,6 @@ export function finishShopRun(runId: number, byId: Map<number, Ingredient>): Pro
   })
 }
 
-export function cancelShopRun(runId: number) {
+export function cancelShopRun(runId: string) {
   return db.shopRuns.delete(runId)
 }

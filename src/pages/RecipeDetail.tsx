@@ -29,7 +29,7 @@ const longDate = (iso: string) =>
 
 export default function RecipeDetail() {
   const { id } = useParams()
-  const recipeId = Number(id)
+  const recipeId = id ?? ''
   const navigate = useNavigate()
   // opened from the plan or Today: the back button returns there
   const cameFrom = readBackTo(useLocation().state)
@@ -106,7 +106,7 @@ export default function RecipeDetail() {
 
   const { nutrition: n, safety, rows, unlisted, factor, merged, dropped, savedAt } = view
   // pick a food for a flexible line yourself, or (undefined) let the app choose again
-  const pick = (index: number, foodId: number | undefined) => {
+  const pick = (index: number, foodId: string | undefined) => {
     if (!saved) return
     db.recipes.update(recipeId, {
       ingredients: saved.ingredients.map((l, i) => (i === index ? pickFood(l, foodId) : l)),
@@ -133,7 +133,7 @@ export default function RecipeDetail() {
   const leftOutForSafety = dropped.filter((d) => !d.chosen)
   const havePantry = (allPantry?.length ?? 0) > 0
   // the last day food you have of this kind was good, when all of it has gone off: it is not counted, but you should know why
-  const wentOff = (foodId: number) =>
+  const wentOff = (foodId: string) =>
     allPantry
       ?.filter((p) => p.ingredientId === foodId && p.expiresOn < todayIso())
       .map((p) => p.expiresOn)

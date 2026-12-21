@@ -39,7 +39,7 @@ export function portionWhen(p: Pick<Leftover, 'expiresOn' | 'location'>, today: 
   }
 }
 
-export function portionName(p: Pick<Leftover, 'name' | 'recipeId'>, recipes?: Map<number, Pick<Recipe, 'title'>>): string {
+export function portionName(p: Pick<Leftover, 'name' | 'recipeId'>, recipes?: Map<string, Pick<Recipe, 'title'>>): string {
   return p.name ?? (p.recipeId != null ? recipes?.get(p.recipeId)?.title : undefined) ?? 'Cooked food'
 }
 
@@ -47,7 +47,7 @@ export function portionName(p: Pick<Leftover, 'name' | 'recipeId'>, recipes?: Ma
 export function eatFirst<T extends Leftover>(portions: T[]): T[] {
   return portions
     .filter((p) => p.servingsLeft > 0)
-    .sort((a, b) => (where(a) === where(b) ? 0 : where(a) === 'fridge' ? -1 : 1) || a.expiresOn.localeCompare(b.expiresOn) || (a.id ?? 0) - (b.id ?? 0))
+    .sort((a, b) => (where(a) === where(b) ? 0 : where(a) === 'fridge' ? -1 : 1) || a.expiresOn.localeCompare(b.expiresOn) || a.id.localeCompare(b.id))
 }
 
 /** Portions you can eat now or later (in date, or frozen). */

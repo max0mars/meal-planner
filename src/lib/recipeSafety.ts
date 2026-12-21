@@ -34,7 +34,7 @@ export interface RecipeSafety {
  */
 export function classifyRecipe(
   recipe: Pick<Recipe, 'ingredients'>,
-  byId: Map<number, Ingredient>,
+  byId: Map<string, Ingredient>,
   tagLevels: Map<string, Sensitivity>,
   combinedCap: number,
   /** The limit for a Light food that has none of its own, as a share of the recipe's weight. */
@@ -44,7 +44,7 @@ export function classifyRecipe(
   const totalGrams = lines.reduce((sum, l) => sum + (l.grams ?? 0), 0)
 
   // The same ingredient on several lines counts together.
-  const grams = new Map<number, number>()
+  const grams = new Map<string, number>()
   for (const l of lines) grams.set(l.ingredient.id!, (grams.get(l.ingredient.id!) ?? 0) + (l.grams ?? 0))
 
   const reasons: SafetyReason[] = []

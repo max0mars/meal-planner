@@ -3,7 +3,7 @@ import seed from '../data/ingredients.seed.json'
 import type { Ingredient } from '../types'
 import { buildIngredient, checkDraft, draftFromIngredient, emptyDraft, per100g, shelfForCategory, suggestTags, type FoodDraft } from './customFood'
 
-const existing: Ingredient[] = (seed as Ingredient[]).map((i, n) => ({ ...i, id: n + 1 }))
+const existing: Ingredient[] = (seed as Ingredient[]).map((i, n) => ({ ...i, id: String(n + 1) }))
 
 /** A draft that passes every check. */
 const good = (over: Partial<FoodDraft> = {}): FoodDraft => ({

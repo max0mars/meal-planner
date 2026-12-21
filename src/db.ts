@@ -1,23 +1,23 @@
 import Dexie, { type EntityTable } from 'dexie'
+import dexieCloud from 'dexie-cloud-addon'
 import { DEFAULT_REGIONS, normalizeRegions } from './lib/cuisine'
-import { migrateToV4 } from './lib/migrateV4'
+import { newId } from './lib/ids'
+import type { InboxItem, Routine, TimeBlock } from './time/types'
 import type {
   Batch,
   Ingredient,
   Leftover,
   MealLog,
-  MealPlanEntry,
   PantryItem,
   Recipe,
   Settings,
   ShopRun,
   Staple,
   TagSensitivity,
-  Trip,
 } from './types'
 
 export const DEFAULT_SETTINGS: Settings = {
-  id: 1,
+  id: 'settings',
   kcalTarget: 3000,
   proteinTarget: 150,
   defaultLightThresholdPct: 0.15,
@@ -54,62 +54,67 @@ export function withDefaults(stored?: Settings | null): ResolvedSettings {
   } as ResolvedSettings
 }
 
+/** Tables whose rows get an `updatedAt` stamp, and whose `id` is filled in when a row is added without one. */
+export const SYNCED_TABLES = ['ingredients', 'pantryItems', 'recipes', 'leftovers', 'mealLogs', 'batches', 'shopRuns', 'staples', 'tagSensitivities', 'settings', 'blocks', 'inbox', 'routines'] as const
+
+/** The app's database. The name changed when ids became strings: Dexie cannot change a primary key in an upgrade, so this is a fresh database. */
+export const DB_NAME = 'meal-planner-2'
+/** The database the app used before string ids. It is left untouched; Settings offers to delete it. */
+export const OLD_DB_NAME = 'meal-planner'
+
 export class MealPlannerDB extends Dexie {
   ingredients!: EntityTable<Ingredient, 'id'>
   pantryItems!: EntityTable<PantryItem, 'id'>
   recipes!: EntityTable<Recipe, 'id'>
-  mealPlan!: EntityTable<MealPlanEntry, 'id'>
   leftovers!: EntityTable<Leftover, 'id'>
   mealLogs!: EntityTable<MealLog, 'id'>
   settings!: EntityTable<Settings, 'id'>
-  trips!: EntityTable<Trip, 'id'>
   tagSensitivities!: EntityTable<TagSensitivity, 'tag'>
   batches!: EntityTable<Batch, 'id'>
   staples!: EntityTable<Staple, 'ingredientId'>
   shopRuns!: EntityTable<ShopRun, 'id'>
+  blocks!: EntityTable<TimeBlock, 'id'>
+  inbox!: EntityTable<InboxItem, 'id'>
+  routines!: EntityTable<Routine, 'id'>
 
-  constructor(name = 'meal-planner') {
-    super(name)
+  /** `cloud` turns on sync with Dexie Cloud (see src/lib/cloud.ts). Only the app's own database uses it. */
+  constructor(name = DB_NAME, opts: { cloud?: string } = {}) {
+    super(name, opts.cloud ? { addons: [dexieCloud] } : undefined)
     this.version(1).stores({
-      ingredients: '++id, name, *aliases, category, sensitivity',
-      pantryItems: '++id, ingredientId, expiresOn',
-      recipes: '++id, title',
-      mealPlan: '++id, date, recipeId',
-      leftovers: '++id, recipeId, expiresOn',
-      mealLogs: '++id, date',
+      ingredients: 'id, name, *aliases, category, sensitivity, *tags, barcode, updatedAt',
+      pantryItems: 'id, ingredientId, expiresOn, updatedAt',
+      recipes: 'id, title, seedId, updatedAt',
+      leftovers: 'id, recipeId, expiresOn, batchId, updatedAt',
+      mealLogs: 'id, date, at, updatedAt',
       settings: 'id',
+      tagSensitivities: 'tag',
+      batches: 'id, status, recipeId, updatedAt',
+      staples: 'ingredientId',
+      shopRuns: 'id, status, updatedAt',
     })
-    // v2: curated ingredient list + allergen/intolerance tags. The ingredient table is
-    // cleared so it reseeds from the new curated list (no recipes/pantry existed yet).
-    this.version(2)
-      .stores({
-        ingredients: '++id, name, *aliases, category, sensitivity, *tags',
-        tagSensitivities: 'tag',
+    // v2: the time blocks of the day plan (spec: time foundation). Meals on the timeline are derived, never stored here.
+    this.version(2).stores({ blocks: 'id, start, updatedAt' })
+    // v3: the capture inbox and routines
+    this.version(3).stores({ inbox: 'id, status, createdAt, updatedAt', routines: 'id, active, updatedAt' })
+    for (const name of SYNCED_TABLES) {
+      const table = this.table(name)
+      table.hook('creating', (key, obj: { id?: string; updatedAt?: number }) => {
+        obj.updatedAt ??= Date.now() // a restored backup keeps the times it was saved with
+        // Returning the key (rather than setting obj.id) is what lets the sync add-on see it
+        if (table.schema.primKey.keyPath === 'id' && key == null && obj.id == null) return newId()
       })
-      .upgrade((tx) => tx.table('ingredients').clear())
-    // v3: grocery trips, and a barcode on foods you add by scanning. No data needs changing.
-    this.version(3).stores({
-      ingredients: '++id, name, *aliases, category, sensitivity, *tags, barcode',
-      trips: '++id, date',
-    })
-    // v4: eat-when-you-can. Cooked food is kept as portions, big cooks are batches, and shopping is a restock run.
-    // Planned meals become batches and portions (see migrateV4.ts); the old tables stay so older backups still restore.
-    this.version(4)
-      .stores({
-        leftovers: '++id, recipeId, expiresOn, batchId',
-        mealLogs: '++id, date, at',
-        batches: '++id, status, recipeId',
-        staples: 'ingredientId',
-        shopRuns: '++id, status',
-      })
-      .upgrade((tx) => migrateToV4(tx))
+      table.hook('updating', () => ({ updatedAt: Date.now() }))
+    }
+    // Everything you enter syncs. Nothing needs to stay on one device: seed data has the same ids everywhere, so it merges.
+    // Without a cloud address the app works exactly as before.
+    if (opts.cloud) this.cloud.configure({ databaseUrl: opts.cloud, requireAuth: false })
   }
 }
 
-export const db = new MealPlannerDB()
+export const db = new MealPlannerDB(DB_NAME, { cloud: (import.meta.env.VITE_DEXIE_CLOUD_URL as string | undefined) || undefined })
 
 export async function ensureSettings(database: MealPlannerDB = db): Promise<Settings> {
-  const existing = await database.settings.get(1)
+  const existing = await database.settings.get('settings')
   if (existing) return existing
   await database.settings.put(DEFAULT_SETTINGS)
   return DEFAULT_SETTINGS

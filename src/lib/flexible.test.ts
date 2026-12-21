@@ -6,14 +6,15 @@ import { candidatesFor, describeChoices, isFlexibleRecipe, lineName, resolveReci
 import { pantryMatch } from './pantryMatch'
 import { classifyRecipe } from './recipeSafety'
 
-const all: Ingredient[] = (seed as Ingredient[]).map((i, n) => ({ ...i, id: n + 1 }))
+const all: Ingredient[] = (seed as Ingredient[]).map((i, n) => ({ ...i, id: String(n + 1) }))
 const byId = new Map(all.map((i) => [i.id!, i]))
 const id = (name: string) => all.find((i) => i.name === name)!.id!
-const name = (foodId: number) => byId.get(foodId)!.name
+const name = (foodId: string) => byId.get(foodId)!.name
 const line = (food: string, qty: number, more: Partial<RecipeIngredient> = {}): RecipeIngredient => ({ ingredientId: id(food), qty, unit: 'g', ...more })
 const levels = (entries: [string, Sensitivity][] = []) => new Map(entries)
+let stockSeq = 0
 const stock = (food: string, qty: number, expiresOn = '2099-01-01'): PantryItem => ({
-  ingredientId: id(food), qty, unit: 'g', purchasedOn: '2026-01-01', expiresOn, location: 'fridge',
+  id: String(++stockSeq), ingredientId: id(food), qty, unit: 'g', purchasedOn: '2026-01-01', expiresOn, location: 'fridge',
 })
 
 const meat = line('Ground beef (80/20)', 450, { anyCategory: 'meat', label: 'Meat' })

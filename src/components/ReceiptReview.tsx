@@ -64,7 +64,7 @@ export default function ReceiptReview({
   parsed: ParsedReceipt
   foods: Ingredient[]
   /** Foods on your shopping list, so those lines can say so. */
-  onList: Set<number>
+  onList: Set<string>
   onDone: (added: number) => void
   onClose: () => void
 }) {

@@ -11,9 +11,9 @@ import { useKitchenData } from './useKitchenData'
 
 export interface RecipeRow {
   /** The recipe as you would cook it: flexible lines filled with one food, unsafe optional lines left out. */
-  recipe: Recipe & { id: number }
+  recipe: Recipe & { id: string }
   /** The recipe as saved, with its flexible and optional lines. Edit this one, never `recipe`. */
-  saved: Recipe & { id: number }
+  saved: Recipe & { id: string }
   /** Optional lines left out because they are not safe for you. */
   dropped: DroppedLine[]
   nutrition: ReturnType<typeof recipeNutrition>
@@ -32,7 +32,7 @@ export function useRecipeRows() {
     if (!recipes || !data || !pantry) return null
     const today = todayIso()
     const rows: RecipeRow[] = recipes.map((r) => {
-      const saved = r as Recipe & { id: number }
+      const saved = r as Recipe & { id: string }
       const { recipe, dropped } = resolveRecipe(saved, { byId: data.byId, levels: data.levels, pantry, date: today })
       return {
         recipe,

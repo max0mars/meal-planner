@@ -9,7 +9,7 @@ export function nextRating(current: Recipe['rating'], tapped: Rating): Recipe['r
 }
 
 /** Stored on the recipe itself, so reseeding starter recipes never overwrites it. */
-export function toggleRating(recipeId: number, tapped: Rating) {
+export function toggleRating(recipeId: string, tapped: Rating) {
   return db.transaction('rw', db.recipes, async () => {
     const recipe = await db.recipes.get(recipeId)
     if (!recipe) return

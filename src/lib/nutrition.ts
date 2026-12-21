@@ -18,7 +18,7 @@ export interface RecipeNutrition {
   uncounted: Ingredient[]
 }
 
-export function lineWeights(recipe: Pick<Recipe, 'ingredients'>, byId: Map<number, Ingredient>): RecipeLineWeight[] {
+export function lineWeights(recipe: Pick<Recipe, 'ingredients'>, byId: Map<string, Ingredient>): RecipeLineWeight[] {
   const out: RecipeLineWeight[] = []
   for (const line of recipe.ingredients) {
     const ingredient = byId.get(line.ingredientId)
@@ -28,7 +28,7 @@ export function lineWeights(recipe: Pick<Recipe, 'ingredients'>, byId: Map<numbe
 }
 
 /** Calories and protein for a whole recipe and per serving. Nutrition values are for raw ingredients. */
-export function recipeNutrition(recipe: Pick<Recipe, 'ingredients' | 'servings'>, byId: Map<number, Ingredient>): RecipeNutrition {
+export function recipeNutrition(recipe: Pick<Recipe, 'ingredients' | 'servings'>, byId: Map<string, Ingredient>): RecipeNutrition {
   let totalKcal = 0
   let totalProtein = 0
   let totalGrams = 0

@@ -213,7 +213,7 @@ describe('editing and deleting your own foods', () => {
     db.ingredients.add({
       name, aliases: [], category: 'pantry', tags: [], shelfLifeDays: { pantry: 100 },
       kcalPer100g: 100, proteinPer100g: 5, sensitivity: 'major', lightThresholdPct: 0.15, custom: true,
-    }) as Promise<number>
+    }) as Promise<string>
 
   it('opens a food to edit and keeps the sensitivity you gave it', async () => {
     await add('Odd bar')

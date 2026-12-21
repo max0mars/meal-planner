@@ -1,6 +1,6 @@
 # Spec: Cross-Device Sync (Dexie Cloud) and Hosting
 
-## Status: Pending implementation
+## Status: Partial — code, settings UI and docs are done; hosting, the Dexie Cloud database and two-device checks need your accounts
 
 ---
 
@@ -89,9 +89,19 @@ Spec 01 (string ids and `updatedAt`). Spec 02 and later tables follow the same c
 
 ## Tasks
 
-- [ ] 1. Deploy to HTTPS hosting and verify PWA install (`DEPLOY.md`)
-- [ ] 2. Create the Dexie Cloud database and record configuration (`docs/sync.md`)
-- [ ] 3. Add addon and configuration, and decide synced vs local tables (`package.json`, `db.ts`, `cloud.ts`)
-- [ ] 4. Settings sign-in UI and sync status (`Settings.tsx`)
-- [ ] 5. Two-device manual verification, including seed behaviour
-- [ ] 6. Document adding a device and recovery (`docs/sync.md`)
+- [x] 1. Deployed to https://meal-planner-max.netlify.app (PWA install still to check on a phone). Was: Deploy to HTTPS hosting and verify PWA install (`DEPLOY.md`). Blocked: needs your Netlify or GitHub account. `DEPLOY.md` now records the Netlify choice and the sync step; fill in the final address in `docs/sync.md`.
+- [x] 2. Created (https://z5zknhans.dexie.cloud). Was: Create the Dexie Cloud database and record configuration (`docs/sync.md`). Blocked: needs your email and `npx dexie-cloud create`; the exact commands are in `docs/sync.md`.
+- [x] 3. Add addon and configuration, and decide synced vs local tables (`package.json`, `db.ts`, `cloud.ts`). Everything syncs; the addon only loads when `VITE_DEXIE_CLOUD_URL` is set.
+- [x] 4. Settings sign-in UI and sync status (`SyncPanel.tsx`, `Settings.tsx`)
+- [!] 5. Two-device manual verification, including seed behaviour. Blocked on 1 and 2. Seed idempotency is covered by a test (`seed.test.ts`).
+- [x] 6. Document adding a device and recovery (`docs/sync.md`)
+
+## Definition of Done status
+
+- [ ] App is live at an HTTPS URL and installs as a PWA (task 1)
+- [ ] A change on one device appears on a second within seconds (task 5)
+- [ ] Works offline and syncs on reconnect (task 5; the app is local-first, so offline already works)
+- [x] Seed data does not duplicate (deterministic ids, tested)
+- [ ] A signed-in device stays signed in across reboots (task 5; the sign-in is kept in browser storage)
+- [x] Tests pass (`npm test`)
+- [x] Linting passes (`npm run lint`)

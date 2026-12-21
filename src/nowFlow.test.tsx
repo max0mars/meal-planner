@@ -18,13 +18,13 @@ beforeAll(async () => {
   await seedBases()
 })
 beforeEach(async () => {
-  await db.settings.update(1, { onboarded: true })
+  await db.settings.update('settings', { onboarded: true })
 })
 afterEach(async () => {
   vi.useRealTimers()
   cleanup()
   for (const t of [db.leftovers, db.pantryItems, db.batches, db.staples, db.shopRuns, db.mealLogs]) await t.clear()
-  const kept = await db.settings.get(1)
+  const kept = await db.settings.get('settings')
   await db.settings.put({ ...DEFAULT_SETTINGS, basesVersion: kept?.basesVersion, baseSeedIds: kept?.baseSeedIds, onboarded: true })
 })
 
@@ -38,11 +38,11 @@ const recipe = async (seedId: string) => (await db.recipes.filter((r) => r.seedI
 const food = async (name: string) => (await db.ingredients.where('name').equals(name).first())!
 async function stock(name: string, qty: number, unit: Unit = 'g', expiresOn = addDays(TODAY, 20)) {
   const f = await food(name)
-  return (await db.pantryItems.add({ ingredientId: f.id!, qty, unit, purchasedOn: TODAY, expiresOn, location: 'fridge' })) as number
+  return (await db.pantryItems.add({ ingredientId: f.id!, qty, unit, purchasedOn: TODAY, expiresOn, location: 'fridge' })) as string
 }
 async function chili(over: Partial<Leftover> = {}) {
   const base = await recipe('base:big-pot-chili')
-  return (await db.leftovers.add({ recipeId: base.id, name: 'Big-pot chili', servingsLeft: 3, portionsTotal: 6, cookedOn: TODAY, expiresOn: addDays(TODAY, 2), location: 'fridge', ...over })) as number
+  return (await db.leftovers.add({ recipeId: base.id, name: 'Big-pot chili', servingsLeft: 3, portionsTotal: 6, cookedOn: TODAY, expiresOn: addDays(TODAY, 2), location: 'fridge', ...over })) as string
 }
 const cards = () => [...document.querySelectorAll<HTMLElement>('.eat-card')]
 
@@ -170,7 +170,7 @@ describe('the Now screen', () => {
     await screen.findByText('Big-pot chili')
     expect(screen.queryByText(/since you last ate/)).toBeNull()
     cleanup()
-    await db.settings.update(1, { eatNudgeHours: 4 })
+    await db.settings.update('settings', { eatNudgeHours: 4 })
     open()
     expect(await screen.findByText(/It's been about 5 hours since you last ate/)).toBeTruthy()
   })
@@ -189,7 +189,7 @@ describe('the Now screen', () => {
     await screen.findByText('Big-pot chili')
     expect(screen.queryByText(/^Today: /)).toBeNull()
     cleanup()
-    await db.settings.update(1, { showNutrition: true })
+    await db.settings.update('settings', { showNutrition: true })
     open()
     expect(await screen.findByText(/^Today: 0 of 3,000 kcal/)).toBeTruthy()
   })
@@ -197,7 +197,7 @@ describe('the Now screen', () => {
 
 describe('the first run', () => {
   it('asks for always-keep foods and a big cook on one screen, then offers the essentials list', async () => {
-    await db.settings.update(1, { onboarded: false })
+    await db.settings.update('settings', { onboarded: false })
     open()
     expect(await screen.findByRole('heading', { name: /get you fed/ })).toBeTruthy()
     const keep = screen.getByRole('group', { name: 'Foods to always have in' })
@@ -209,7 +209,7 @@ describe('the first run', () => {
 
     expect(await screen.findByRole('heading', { name: 'Shop' })).toBeTruthy()
     await waitFor(async () => expect(await db.staples.count()).toBe(6))
-    expect((await db.settings.get(1))!.onboarded).toBe(true)
+    expect((await db.settings.get('settings'))!.onboarded).toBe(true)
     expect(await db.recipes.filter((r) => r.role === 'base' && r.rating === 'like').count()).toBe(1)
     // the essentials are what it suggests
     const essentials = (await screen.findAllByRole('listitem')).find((li) => li.textContent?.includes('Zero-prep essentials'))!
@@ -217,7 +217,7 @@ describe('the first run', () => {
   })
 
   it('can be skipped', async () => {
-    await db.settings.update(1, { onboarded: false })
+    await db.settings.update('settings', { onboarded: false })
     open()
     fireEvent.click(await screen.findByRole('button', { name: 'Skip for now' }))
     expect(await screen.findByRole('heading', { name: 'Now' })).toBeTruthy()

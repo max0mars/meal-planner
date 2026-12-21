@@ -10,6 +10,8 @@ import { coverageLabel, daysCovered, eatFirst, portionName, portionStatus, porti
 import { effectiveSensitivity } from '../lib/sensitivity'
 import { makeablePlates, nowCards, rescueIdeas, suggestBases, type NowCard } from '../lib/suggest'
 import { useKitchen, type Eatable, type KitchenState } from '../lib/useKitchen'
+import NowNextCard from '../time/NowNextCard'
+import PlanPrompt from '../time/PlanPrompt'
 import type { Leftover, Staple } from '../types'
 
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`
@@ -32,12 +34,12 @@ export default function Now() {
   const firstRun = !settings.onboarded && k.portions.length === 0 && k.pantry.length === 0 && k.staples.length === 0
   if (firstRun) return <Setup k={k} />
 
-  const nutrition = (recipeId?: number) => {
+  const nutrition = (recipeId?: string) => {
     const row = recipeId != null ? k.recipeById.get(recipeId) : undefined
     return { kcal: row?.nutrition.kcalPerServing ?? 0, protein: row?.nutrition.proteinPerServing ?? 0 }
   }
   const name = (p: Leftover) => portionName(p, k.resolved)
-  const logged = (text: string, logId: number | undefined) => setNote(logId == null ? null : { text, undo: () => undoLog(logId) })
+  const logged = (text: string, logId: string | undefined) => setNote(logId == null ? null : { text, undo: () => undoLog(logId) })
 
   const eat = async (p: Leftover) => logged(`Logged ${name(p)}.`, await eatPortion(p.id!, { label: name(p), ...nutrition(p.recipeId) }))
   const make = async (r: Eatable) => logged(`Logged ${r.title}.`, await eatRecipe(r, k.byId))
@@ -131,6 +133,9 @@ export default function Now() {
           </p>
         )}
       </header>
+
+      <NowNextCard />
+      <PlanPrompt />
 
       {note && (
         <UndoNote
@@ -400,7 +405,7 @@ function Setup({ k }: { k: KitchenState }) {
   )
   const [picked, setPicked] = useState(() => new Set(options.filter((o) => o.on).map((o) => o.name)))
   const bases = suggestBases({ portions: [], recipes: k.eatable, pantry: [], byId: k.byId, today: k.today }, 4)
-  const [liked, setLiked] = useState<Set<number>>(new Set())
+  const [liked, setLiked] = useState<Set<string>>(new Set())
   const toggle = <T,>(set: Set<T>, v: T) => {
     const next = new Set(set)
     if (!next.delete(v)) next.add(v)
@@ -413,7 +418,7 @@ function Setup({ k }: { k: KitchenState }) {
       for (const o of options) if (picked.has(o.name)) await setStaple({ ingredientId: o.food!.id!, keepQty: o.keepQty, unit: o.unit })
       for (const id of liked) await db.recipes.update(id, { rating: 'like' })
     }
-    await db.settings.update(1, { onboarded: true })
+    await db.settings.update('settings', { onboarded: true })
     if (save) navigate('/shop?tier=essentials')
   }
 

@@ -61,7 +61,7 @@ describe('seeding them', () => {
     const mac = recipes.find((r) => r.seedId === 'remix:chili-mac')!
     expect(mac.baseRecipeId).toBe(chili.id)
     expect(chili).toMatchObject({ role: 'base', keepsDays: 4, freezes: true, effort: 2 })
-    expect((await db.settings.get(1))!.basesVersion).toBe(BASES_VERSION)
+    expect((await db.settings.get('settings'))!.basesVersion).toBe(BASES_VERSION)
     // running again (every start) adds nothing
     expect(await seedBases()).toBe(0)
   })
@@ -69,7 +69,7 @@ describe('seeding them', () => {
   it('never brings back one you deleted', async () => {
     const plate = (await db.recipes.filter((r) => r.seedId === 'plate:yogurt-bowl').first())!
     await db.recipes.delete(plate.id!)
-    await db.settings.update(1, { basesVersion: 0 })
+    await db.settings.update('settings', { basesVersion: 0 })
     expect(await seedBases()).toBe(0)
     expect(await db.recipes.filter((r) => r.seedId === 'plate:yogurt-bowl').count()).toBe(0)
   })

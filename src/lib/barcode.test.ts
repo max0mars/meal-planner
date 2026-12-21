@@ -125,9 +125,9 @@ describe('reading an Open Food Facts product', () => {
     const d = draftFromProduct(parseProduct(milkJson, '5000000000000')!)
     expect(checkDraft(d, []).errors).toEqual({})
     expect(buildIngredient(d).barcode).toBe('5000000000000')
-    const other = { ...buildIngredient(d), id: 9 }
+    const other = { ...buildIngredient(d), id: '9' }
     expect(checkDraft({ ...d, name: 'Another milk' }, [other]).errors.name).toMatch(/already belongs/)
-    expect(checkDraft(d, [other], 9).errors).toEqual({}) // editing the food itself is fine
+    expect(checkDraft(d, [other], '9').errors).toEqual({}) // editing the food itself is fine
   })
 })
 
@@ -139,7 +139,7 @@ describe('looking a barcode up', () => {
 
   it('finds one of your own foods first, without going online', async () => {
     const draft = { ...draftFromProduct(parseProduct(milkJson, '5000000000017')!), name: 'Scan test milk' }
-    const id = (await db.ingredients.add(buildIngredient(draft))) as number
+    const id = (await db.ingredients.add(buildIngredient(draft))) as string
     const fetchImpl = vi.fn(async () => {
       throw new Error('should not be called')
     })
