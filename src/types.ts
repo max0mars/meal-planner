@@ -95,7 +95,28 @@ export interface Recipe {
    * meals (`MealPlanEntry.foods`) when the app starts, and the recipe deleted.
    */
   adhoc?: boolean
+  /**
+   * What the recipe is for in the eat-when-you-can model: a big forgiving batch (`base`), a quick way to eat a base's
+   * portions (`remix`), or something you put together with no cooking (`plate`). Missing for library recipes.
+   */
+  role?: RecipeRole
+  /** How much it takes out of you: 1 is "barely anything", 3 is "a real cooking session". */
+  effort?: 1 | 2 | 3
+  /** Minutes of hands-on work. `estMinutes` is the whole time, including oven or simmering time you can walk away from. */
+  activeMinutes?: number
+  /** How many days the cooked food keeps in the fridge. */
+  keepsDays?: number
+  /** The cooked food freezes well. */
+  freezes?: boolean
+  /** On a remix: the base it turns into something else. */
+  baseRecipeId?: number
+  /** On a remix: how many portions of the base one meal uses. */
+  portionsUsed?: number
+  /** On a remix, the base's seedId as shipped, so the link can be made on each install. */
+  baseSeedId?: string
 }
+
+export type RecipeRole = 'base' | 'remix' | 'plate'
 
 export type MealSlot = 'breakfast' | 'lunch' | 'dinner' | 'snack'
 
@@ -152,23 +173,96 @@ export interface Trip {
   note?: string
 }
 
+/** Cooked food waiting to be eaten, counted in portions. */
 export interface Leftover {
   id?: number
-  recipeId: number
+  /** The recipe it was cooked from, when there is one. */
+  recipeId?: number
+  /** What it is called, such as "Big-pot chili". Falls back to the recipe's title. */
+  name?: string
+  /** The batch cook it came from. */
+  batchId?: number
+  /** Portions still there. */
   servingsLeft: number
+  /** Portions there were when it was put away. */
+  portionsTotal?: number
   cookedOn: string
+  /** Eat by this day. */
   expiresOn: string
+  /** Where it is. Missing on older data, which means the fridge. */
+  location?: 'fridge' | 'freezer'
 }
+
+/** What kind of eating a log entry records. */
+export type MealLogKind = 'portion' | 'recipe' | 'plate' | 'foods' | 'out'
 
 export interface MealLog {
   id?: number
   date: string
+  /** When you ate (ISO date and time). */
+  at?: string
+  kind?: MealLogKind
+  /** What it was, in words, such as "Chili nachos". */
+  label?: string
   recipeId?: number
   leftoverId?: number
   servingsEaten: number
   kcal: number
   protein: number
   flareUp?: boolean
+  /** What eating it took from the kitchen, so Undo can put it back: pantry food and portions. */
+  usedPantry?: UsedPantry[]
+  usedPortions?: { id: number; took: number; before: Leftover }[]
+}
+
+/** A big cook you plan to do once, which covers a few days of eating. */
+export interface Batch {
+  id?: number
+  recipeId: number
+  /** Portions to cook. */
+  portions: number
+  /** Days of eating it is meant to cover. */
+  coastDays: number
+  /** The day you mean to cook it. Missing means "whenever I have the energy", which is never late. */
+  plannedFor?: string
+  status: 'planned' | 'cooked' | 'dropped'
+  /** Remixes (recipe ids) for the days after the first, in order. */
+  remixPlan: number[]
+  createdOn: string
+  cookedOn?: string
+}
+
+/** A food you like to always have in, and how much counts as "stocked". */
+export interface Staple {
+  ingredientId: number
+  keepQty: number
+  unit: Unit
+}
+
+export type RestockTier = 'essentials' | 'mini' | 'batch'
+
+export interface ShopRunItem {
+  ingredientId: number
+  /** How much to buy, in grams. */
+  grams: number
+  /** Show the amount in pieces ("6 eggs"). */
+  allPieces?: boolean
+  /** Why it is on the list: "Keep stocked", "For Big-pot chili". */
+  reasons: string[]
+  /** It goes off within a few days, so buy only what is shown and use it first. */
+  useFirst: boolean
+  checked: boolean
+}
+
+/** A shopping list as it was when you chose a restock tier. It does not change under you while you shop. */
+export interface ShopRun {
+  id?: number
+  tier: RestockTier
+  createdOn: string
+  status: 'active' | 'done'
+  items: ShopRunItem[]
+  /** The batch a Batch Cook Run is for. */
+  batchId?: number
 }
 
 export interface Settings {
@@ -196,4 +290,17 @@ export interface Settings {
   preferredCuisines?: string[]
   /** Whether times are shown as 6:30 PM or 18:30. They are always stored as HH:MM. */
   timeFormat?: '12h' | '24h'
+  /** How many times a day you usually eat a proper portion of something. Used to count "days of food ready". */
+  portionsPerDay?: number
+  /** How many days a batch cook usually covers. */
+  coastDays?: number
+  /** Show calories and protein against your targets. Off unless you turn it on. */
+  showNutrition?: boolean
+  /** After this many hours without logging anything, Now gently puts the easiest option first. 0 is off. */
+  eatNudgeHours?: number
+  /** You have been through the first-run setup (or skipped it). */
+  onboarded?: boolean
+  /** Which release of the bases, remixes and plates has been added, and every one ever added (see seedBases.ts). */
+  basesVersion?: number
+  baseSeedIds?: string[]
 }

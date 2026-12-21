@@ -83,7 +83,7 @@ interface SeedRecipe {
 }
 
 /** An ingredient by name. Flexible and optional lines carry their extra details (see src/lib/flexible.ts). */
-interface SeedLine {
+export interface SeedLine {
   name: string
   qty: number
   unit: Unit
@@ -95,7 +95,7 @@ interface SeedLine {
 }
 
 /** A seed line as stored. Choices whose food this install does not have are left out. */
-function toRecipeLine(l: SeedLine, idByName: Map<string, number>): Partial<RecipeIngredient> {
+export function toRecipeLine(l: SeedLine, idByName: Map<string, number>): Partial<RecipeIngredient> {
   const line: Partial<RecipeIngredient> = { ingredientId: idByName.get(l.name), qty: l.qty, unit: l.unit }
   if (l.optional) line.optional = true
   const anyOf = (l.anyOf ?? []).map((n) => idByName.get(n)).filter((id): id is number => id != null)

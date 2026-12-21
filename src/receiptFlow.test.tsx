@@ -182,14 +182,14 @@ describe('scanning a receipt', () => {
 
   it('says which items you were waiting for on the shopping list', async () => {
     const chicken = await food('Chicken breast')
-    const id = (await db.recipes.add({
-      title: 'Chicken dinner', servings: 1, servingsPerMeal: 1, ingredients: [{ ingredientId: chicken.id!, qty: 300, unit: 'g' }],
-      steps: ['Cook it.'], estMinutes: 30, actualMinutesHistory: [],
-    })) as number
-    await db.mealPlan.add({ date: addDays(TODAY, 1), slot: 'dinner', recipeId: id, servingsPlanned: 1, status: 'planned' })
+    await db.shopRuns.add({
+      tier: 'mini', createdOn: TODAY, status: 'active',
+      items: [{ ingredientId: chicken.id!, grams: 300, reasons: ['For Chicken dinner'], useFirst: true, checked: false }],
+    })
     const review = await scan()
     expect(review.getByText('On your shopping list')).toBeTruthy()
     expect(review.getAllByText('On your shopping list')).toHaveLength(1) // only the chicken
+    await db.shopRuns.clear()
   })
 
   it('unticking a line leaves it out, and cancelling adds nothing at all', async () => {

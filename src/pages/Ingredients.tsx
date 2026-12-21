@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { memo, useMemo, useState, type Dispatch, type SetStateAction } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { Link } from 'react-router-dom'
 import { ArrowLeft, Plus, ScanBarcode } from 'lucide-react'
@@ -15,6 +15,47 @@ const WORD: Record<Sensitivity, string> = { safe: 'Safe', light: 'Light', major:
 function list(words: string[]) {
   return words.length <= 1 ? words.join('') : `${words.slice(0, -1).join(', ')} and ${words[words.length - 1]}`
 }
+
+type SheetState = { name?: string; food?: Ingredient; scanned?: ScannedFood } | null
+
+/** One food in the list. Memoized so opening the sheet or typing in it does not redraw every food and its slider. */
+const FoodRow = memo(function FoodRow({ food: i, eff, onEdit }: { food: Ingredient; eff: ReturnType<typeof effectiveSensitivity>; onEdit: Dispatch<SetStateAction<SheetState>> }) {
+  const why = eff.reasons.length > 0 ? ` because of ${list(eff.reasons.map((r) => TAG_LABEL[r].toLowerCase()))}` : ''
+  return (
+    <li className={`row ${eff.level}`}>
+      <div className="r-name">
+        {i.name}
+        {i.custom && <span className="mine">Yours</span>}
+      </div>
+      <div className="r-nums">
+        <span>{i.kcalPer100g} kcal</span>
+        <span>{i.proteinPer100g} g protein</span>
+        <span>per 100 g</span>
+      </div>
+      {i.tags.length > 0 && (
+        <div className="chips">
+          {i.tags.map((t) => (
+            <span key={t} className="chip">
+              {TAG_LABEL[t] ?? t}
+            </span>
+          ))}
+        </div>
+      )}
+      <LevelSlider value={i.sensitivity} label={`${i.name} sensitivity`} onChange={(v) => db.ingredients.update(i.id!, { sensitivity: v })} />
+      {eff.level !== 'safe' && eff.level !== i.sensitivity && (
+        <div className="r-why">
+          {WORD[eff.level]}
+          {why}
+        </div>
+      )}
+      {i.custom && (
+        <button className="btn-quiet edit-food" onClick={() => onEdit({ food: i })} aria-label={`Edit ${i.name}`}>
+          Edit
+        </button>
+      )}
+    </li>
+  )
+})
 
 export default function Ingredients() {
   const [query, setQuery] = useState('')
@@ -103,47 +144,9 @@ export default function Ingredients() {
       </label>
 
       <ul className="rows">
-        {shown.map(({ i, eff }) => {
-          const why = eff.reasons.length > 0 ? ` because of ${list(eff.reasons.map((r) => TAG_LABEL[r].toLowerCase()))}` : ''
-          return (
-            <li key={i.id} className={`row ${eff.level}`}>
-              <div className="r-name">
-                {i.name}
-                {i.custom && <span className="mine">Yours</span>}
-              </div>
-              <div className="r-nums">
-                <span>{i.kcalPer100g} kcal</span>
-                <span>{i.proteinPer100g} g protein</span>
-                <span>per 100 g</span>
-              </div>
-              {i.tags.length > 0 && (
-                <div className="chips">
-                  {i.tags.map((t) => (
-                    <span key={t} className="chip">
-                      {TAG_LABEL[t] ?? t}
-                    </span>
-                  ))}
-                </div>
-              )}
-              <LevelSlider
-                value={i.sensitivity}
-                label={`${i.name} sensitivity`}
-                onChange={(v) => db.ingredients.update(i.id!, { sensitivity: v })}
-              />
-              {eff.level !== 'safe' && eff.level !== i.sensitivity && (
-                <div className="r-why">
-                  {WORD[eff.level]}
-                  {why}
-                </div>
-              )}
-              {i.custom && (
-                <button className="btn-quiet edit-food" onClick={() => setSheet({ food: i })} aria-label={`Edit ${i.name}`}>
-                  Edit
-                </button>
-              )}
-            </li>
-          )
-        })}
+        {shown.map(({ i, eff }) => (
+          <FoodRow key={i.id} food={i} eff={eff} onEdit={setSheet} />
+        ))}
       </ul>
       {shown.length === 0 && (
         <p className="empty">

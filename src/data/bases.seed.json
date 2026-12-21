@@ -1,0 +1,942 @@
+[
+  {
+    "seedId": "base:shredded-chicken",
+    "role": "base",
+    "title": "Big batch shredded chicken",
+    "description": "Chicken baked in broth until it falls apart, then pulled with two forks. The most useful thing in the fridge.",
+    "category": "Chicken",
+    "servings": 6,
+    "estMinutes": 45,
+    "activeMinutes": 10,
+    "effort": 1,
+    "keepsDays": 4,
+    "freezes": true,
+    "ingredients": [
+      { "name": "Chicken thigh", "qty": 1000, "unit": "g", "label": "Chicken", "anyOf": ["Chicken breast", "Chicken leg"] },
+      { "name": "Chicken broth", "qty": 250, "unit": "ml", "anyOf": ["Vegetable broth"] },
+      { "name": "Paprika", "qty": 2, "unit": "tsp" },
+      { "name": "Garlic powder", "qty": 1, "unit": "tsp" },
+      { "name": "Salt", "qty": 1, "unit": "tsp" }
+    ],
+    "steps": [
+      "Heat the oven to 200°C (400°F). Put the chicken in a baking dish, sprinkle over the paprika, garlic powder and salt, and pour the broth around it.",
+      "Cover with foil and bake for 35–40 minutes. Thighs are very hard to overcook, so a few extra minutes is fine.",
+      "Pull the meat apart with two forks right in the dish, and stir it through the juices so it stays moist.",
+      "Cool, then split into tubs. Anything you will not eat in 4 days goes straight in the freezer."
+    ]
+  },
+  {
+    "seedId": "remix:chicken-wraps",
+    "role": "remix",
+    "baseSeedId": "base:shredded-chicken",
+    "portionsUsed": 1,
+    "title": "Chicken wraps",
+    "description": "Warm shredded chicken rolled up in tortillas with cheese and salsa.",
+    "category": "Chicken",
+    "servings": 1,
+    "estMinutes": 5,
+    "effort": 1,
+    "ingredients": [
+      { "name": "Flour tortillas", "qty": 2, "unit": "piece", "label": "Wraps", "anyOf": ["Corn tortillas", "Pita bread"] },
+      { "name": "Cheddar cheese", "qty": 30, "unit": "g" },
+      { "name": "Salsa", "qty": 2, "unit": "tbsp", "optional": true },
+      { "name": "Romaine lettuce", "qty": 30, "unit": "g", "optional": true }
+    ],
+    "steps": ["Warm a portion of chicken in the microwave for a minute.", "Pile it into the tortillas with cheese and whatever else you have, and roll up."]
+  },
+  {
+    "seedId": "remix:chicken-quesadilla",
+    "role": "remix",
+    "baseSeedId": "base:shredded-chicken",
+    "portionsUsed": 1,
+    "title": "Chicken quesadilla",
+    "description": "Chicken and melted cheese in a tortilla, crisped in a dry pan.",
+    "category": "Chicken",
+    "servings": 1,
+    "estMinutes": 8,
+    "effort": 1,
+    "ingredients": [
+      { "name": "Flour tortillas", "qty": 2, "unit": "piece" },
+      { "name": "Cheddar cheese", "qty": 50, "unit": "g", "label": "Cheese", "anyOf": ["Mozzarella", "Gouda"] },
+      { "name": "Salsa", "qty": 2, "unit": "tbsp", "optional": true }
+    ],
+    "steps": [
+      "Scatter the cheese and a portion of chicken over one tortilla and put the other on top.",
+      "Cook in a dry pan over medium heat for about 3 minutes a side, until the cheese melts. Cut into wedges."
+    ]
+  },
+  {
+    "seedId": "remix:chicken-fried-rice",
+    "role": "remix",
+    "baseSeedId": "base:shredded-chicken",
+    "portionsUsed": 1,
+    "title": "Chicken fried rice",
+    "description": "Rice, egg and peas fried with soy sauce and a portion of chicken.",
+    "category": "Chicken",
+    "servings": 1,
+    "estMinutes": 15,
+    "effort": 2,
+    "ingredients": [
+      { "name": "White rice", "qty": 75, "unit": "g", "label": "Rice", "anyOf": ["Brown rice"] },
+      { "name": "Eggs", "qty": 1, "unit": "piece" },
+      { "name": "Green peas", "qty": 60, "unit": "g", "label": "Veg", "anyOf": ["Sweet corn", "Carrot"] },
+      { "name": "Soy sauce", "qty": 1, "unit": "tbsp" },
+      { "name": "Canola oil", "qty": 1, "unit": "tbsp", "anyOf": ["Sunflower oil", "Olive oil"] }
+    ],
+    "steps": [
+      "Cook the rice (or use leftover cooked rice, which fries better).",
+      "Heat the oil in a pan, scramble the egg, then add the rice, peas and chicken and fry for 4–5 minutes.",
+      "Stir in the soy sauce and serve."
+    ]
+  },
+
+  {
+    "seedId": "base:big-pot-chili",
+    "role": "base",
+    "title": "Big-pot chili",
+    "description": "Mince, beans and tomatoes simmered with chili powder. Tastes better on day two and freezes perfectly.",
+    "category": "Beef",
+    "servings": 6,
+    "estMinutes": 60,
+    "activeMinutes": 20,
+    "effort": 2,
+    "keepsDays": 4,
+    "freezes": true,
+    "ingredients": [
+      { "name": "Ground beef (80/20)", "qty": 500, "unit": "g", "label": "Mince", "anyCategory": "meat" },
+      { "name": "Kidney beans (canned)", "qty": 800, "unit": "g", "label": "Beans", "anyOf": ["Black beans (canned)", "Pinto beans (canned)"] },
+      { "name": "Canned tomatoes", "qty": 800, "unit": "g", "anyOf": ["Tomato sauce"] },
+      { "name": "Onion", "qty": 1, "unit": "piece", "optional": true },
+      { "name": "Olive oil", "qty": 1, "unit": "tbsp" },
+      { "name": "Chili powder", "qty": 2, "unit": "tbsp" },
+      { "name": "Cumin", "qty": 1, "unit": "tsp" },
+      { "name": "Salt", "qty": 1, "unit": "tsp" }
+    ],
+    "steps": [
+      "Fry the onion (if using) in the oil in a big pot for 5 minutes, then add the mince and brown it, breaking it up.",
+      "Stir in the chili powder and cumin, then the tomatoes and the drained beans.",
+      "Simmer with the lid half on for 30–40 minutes, stirring now and then. If it gets thick, add a splash of water. It is very forgiving.",
+      "Taste, add salt, and split into tubs once cool."
+    ]
+  },
+  {
+    "seedId": "remix:chili-baked-potato",
+    "role": "remix",
+    "baseSeedId": "base:big-pot-chili",
+    "portionsUsed": 1,
+    "title": "Chili baked potato",
+    "description": "A microwaved potato split open and loaded with hot chili and cheese.",
+    "category": "Beef",
+    "servings": 1,
+    "estMinutes": 12,
+    "effort": 1,
+    "ingredients": [
+      { "name": "Potato", "qty": 1, "unit": "piece", "label": "Potato", "anyOf": ["Sweet potato"] },
+      { "name": "Cheddar cheese", "qty": 30, "unit": "g" },
+      { "name": "Sour cream", "qty": 2, "unit": "tbsp", "optional": true }
+    ],
+    "steps": [
+      "Prick the potato a few times and microwave for 8–10 minutes, turning halfway, until soft.",
+      "Heat a portion of chili, split the potato, and pile the chili and cheese on top."
+    ]
+  },
+  {
+    "seedId": "remix:chili-mac",
+    "role": "remix",
+    "baseSeedId": "base:big-pot-chili",
+    "portionsUsed": 1,
+    "title": "Chili mac",
+    "description": "Pasta stirred through chili with melted cheese.",
+    "category": "Beef",
+    "servings": 1,
+    "estMinutes": 12,
+    "effort": 1,
+    "ingredients": [
+      { "name": "Wheat pasta", "qty": 80, "unit": "g", "label": "Pasta", "anyOf": ["Whole wheat pasta", "Gluten-free pasta"] },
+      { "name": "Cheddar cheese", "qty": 30, "unit": "g" }
+    ],
+    "steps": ["Boil the pasta.", "Drain, stir in a hot portion of chili and the cheese until it melts."]
+  },
+  {
+    "seedId": "remix:chili-nachos",
+    "role": "remix",
+    "baseSeedId": "base:big-pot-chili",
+    "portionsUsed": 1,
+    "title": "Chili nachos",
+    "description": "Toasted tortilla wedges under chili and melted cheese.",
+    "category": "Beef",
+    "servings": 1,
+    "estMinutes": 10,
+    "effort": 1,
+    "ingredients": [
+      { "name": "Corn tortillas", "qty": 3, "unit": "piece", "label": "Tortillas", "anyOf": ["Flour tortillas"] },
+      { "name": "Cheddar cheese", "qty": 40, "unit": "g" },
+      { "name": "Sour cream", "qty": 2, "unit": "tbsp", "optional": true }
+    ],
+    "steps": [
+      "Cut the tortillas into wedges and toast them in a dry pan or under the grill until crisp.",
+      "Spoon hot chili over them, scatter the cheese, and grill or microwave until it melts."
+    ]
+  },
+
+  {
+    "seedId": "base:taco-mince",
+    "role": "base",
+    "title": "Taco mince",
+    "description": "Spiced mince that goes in tacos, bowls, pasta or on a potato. Twenty minutes, one pan.",
+    "category": "Beef",
+    "servings": 6,
+    "estMinutes": 20,
+    "activeMinutes": 15,
+    "effort": 1,
+    "keepsDays": 4,
+    "freezes": true,
+    "ingredients": [
+      { "name": "Ground beef (80/20)", "qty": 750, "unit": "g", "label": "Mince", "anyCategory": "meat" },
+      { "name": "Tomato paste", "qty": 2, "unit": "tbsp" },
+      { "name": "Onion", "qty": 1, "unit": "piece", "optional": true },
+      { "name": "Chili powder", "qty": 1, "unit": "tbsp" },
+      { "name": "Cumin", "qty": 2, "unit": "tsp" },
+      { "name": "Garlic powder", "qty": 1, "unit": "tsp" },
+      { "name": "Salt", "qty": 1, "unit": "tsp" }
+    ],
+    "steps": [
+      "Brown the mince (and the onion, if using) in a large pan for 8–10 minutes, breaking it up.",
+      "Stir in the spices and tomato paste with a splash of water and cook for 2 more minutes.",
+      "Done. Split into tubs once cool."
+    ]
+  },
+  {
+    "seedId": "remix:tacos",
+    "role": "remix",
+    "baseSeedId": "base:taco-mince",
+    "portionsUsed": 1,
+    "title": "Tacos",
+    "description": "Warm tortillas with taco mince, cheese and salsa.",
+    "category": "Beef",
+    "servings": 1,
+    "estMinutes": 5,
+    "effort": 1,
+    "ingredients": [
+      { "name": "Corn tortillas", "qty": 3, "unit": "piece", "label": "Tortillas", "anyOf": ["Flour tortillas"] },
+      { "name": "Cheddar cheese", "qty": 30, "unit": "g" },
+      { "name": "Salsa", "qty": 2, "unit": "tbsp", "optional": true },
+      { "name": "Romaine lettuce", "qty": 30, "unit": "g", "optional": true }
+    ],
+    "steps": ["Warm the mince and the tortillas.", "Fill and fold."]
+  },
+  {
+    "seedId": "remix:taco-rice-bowl",
+    "role": "remix",
+    "baseSeedId": "base:taco-mince",
+    "portionsUsed": 1,
+    "title": "Taco rice bowl",
+    "description": "Rice topped with taco mince, beans and salsa.",
+    "category": "Beef",
+    "servings": 1,
+    "estMinutes": 15,
+    "effort": 1,
+    "ingredients": [
+      { "name": "White rice", "qty": 75, "unit": "g", "label": "Rice", "anyOf": ["Brown rice"] },
+      { "name": "Black beans (canned)", "qty": 100, "unit": "g", "optional": true },
+      { "name": "Salsa", "qty": 2, "unit": "tbsp" },
+      { "name": "Avocado", "qty": 0.5, "unit": "piece", "optional": true }
+    ],
+    "steps": ["Cook the rice (or reheat some).", "Top with hot mince, beans and salsa."]
+  },
+  {
+    "seedId": "remix:taco-pasta",
+    "role": "remix",
+    "baseSeedId": "base:taco-mince",
+    "portionsUsed": 1,
+    "title": "Cheesy taco pasta",
+    "description": "Pasta tossed with taco mince and melted cheese.",
+    "category": "Beef",
+    "servings": 1,
+    "estMinutes": 12,
+    "effort": 1,
+    "ingredients": [
+      { "name": "Wheat pasta", "qty": 80, "unit": "g", "label": "Pasta", "anyOf": ["Whole wheat pasta", "Gluten-free pasta"] },
+      { "name": "Cheddar cheese", "qty": 30, "unit": "g" },
+      { "name": "Salsa", "qty": 2, "unit": "tbsp", "optional": true }
+    ],
+    "steps": ["Boil the pasta.", "Drain and stir in the hot mince and cheese."]
+  },
+
+  {
+    "seedId": "base:roast-tray-veg",
+    "role": "base",
+    "title": "Roast tray veg and chickpeas",
+    "description": "Whatever vegetables you have, roasted on one tray with chickpeas until golden. No exact amounts needed.",
+    "category": "Vegetarian",
+    "servings": 5,
+    "estMinutes": 45,
+    "activeMinutes": 15,
+    "effort": 1,
+    "keepsDays": 4,
+    "freezes": false,
+    "ingredients": [
+      { "name": "Sweet potato", "qty": 600, "unit": "g", "label": "Hard veg", "anyOf": ["Potato", "Carrot", "Butternut squash", "Parsnip"] },
+      { "name": "Bell pepper", "qty": 2, "unit": "piece", "label": "Soft veg", "anyOf": ["Zucchini", "Broccoli", "Cauliflower", "Eggplant"] },
+      { "name": "Chickpeas (canned)", "qty": 800, "unit": "g", "anyOf": ["White beans (canned)", "Butter beans (canned)"] },
+      { "name": "Onion", "qty": 1, "unit": "piece", "optional": true },
+      { "name": "Olive oil", "qty": 3, "unit": "tbsp" },
+      { "name": "Paprika", "qty": 2, "unit": "tsp" },
+      { "name": "Salt", "qty": 1, "unit": "tsp" }
+    ],
+    "steps": [
+      "Heat the oven to 220°C (425°F). Cut everything into bite-sized chunks. Uneven is fine.",
+      "Tip it all onto one or two trays with the drained chickpeas, oil, paprika and salt, and toss with your hands.",
+      "Roast for 30–35 minutes, giving it a shake halfway, until browned at the edges."
+    ]
+  },
+  {
+    "seedId": "remix:veg-hummus-wrap",
+    "role": "remix",
+    "baseSeedId": "base:roast-tray-veg",
+    "portionsUsed": 1,
+    "title": "Roast veg and hummus wrap",
+    "description": "Roast veg and chickpeas rolled up with hummus. Good cold.",
+    "category": "Vegetarian",
+    "servings": 1,
+    "estMinutes": 3,
+    "effort": 1,
+    "ingredients": [
+      { "name": "Flour tortillas", "qty": 1, "unit": "piece", "label": "Wrap", "anyOf": ["Pita bread"] },
+      { "name": "Hummus", "qty": 3, "unit": "tbsp" },
+      { "name": "Feta", "qty": 30, "unit": "g", "optional": true }
+    ],
+    "steps": ["Spread the hummus on the wrap, add the veg (cold or warmed), and roll up."]
+  },
+  {
+    "seedId": "remix:roast-veg-pasta",
+    "role": "remix",
+    "baseSeedId": "base:roast-tray-veg",
+    "portionsUsed": 1,
+    "title": "Roast veg pasta",
+    "description": "Pasta tossed with roast veg, olive oil and parmesan.",
+    "category": "Vegetarian",
+    "servings": 1,
+    "estMinutes": 12,
+    "effort": 1,
+    "ingredients": [
+      { "name": "Wheat pasta", "qty": 80, "unit": "g", "label": "Pasta", "anyOf": ["Whole wheat pasta", "Gluten-free pasta"] },
+      { "name": "Parmesan", "qty": 15, "unit": "g", "optional": true },
+      { "name": "Olive oil", "qty": 1, "unit": "tbsp" }
+    ],
+    "steps": ["Boil the pasta. Warm the veg in the pan you drained it in.", "Toss together with the oil and cheese."]
+  },
+  {
+    "seedId": "remix:veg-egg-hash",
+    "role": "remix",
+    "baseSeedId": "base:roast-tray-veg",
+    "portionsUsed": 1,
+    "title": "Roast veg hash with eggs",
+    "description": "Roast veg crisped in a pan with two eggs cooked on top.",
+    "category": "Vegetarian",
+    "servings": 1,
+    "estMinutes": 10,
+    "effort": 1,
+    "ingredients": [
+      { "name": "Eggs", "qty": 2, "unit": "piece" },
+      { "name": "Olive oil", "qty": 1, "unit": "tbsp" }
+    ],
+    "steps": ["Fry the veg in the oil until it crisps a little.", "Make two gaps, crack in the eggs, cover, and cook for 3–4 minutes."]
+  },
+
+  {
+    "seedId": "base:rice-pot",
+    "role": "base",
+    "title": "Big pot of rice",
+    "description": "A pot of plain rice (or any grain) to build quick meals on all week.",
+    "category": "Side",
+    "servings": 8,
+    "estMinutes": 25,
+    "activeMinutes": 5,
+    "effort": 1,
+    "keepsDays": 3,
+    "freezes": true,
+    "ingredients": [
+      { "name": "White rice", "qty": 500, "unit": "g", "label": "Rice or grain", "anyOf": ["Brown rice", "Quinoa", "Couscous", "Pearl barley"] },
+      { "name": "Salt", "qty": 1, "unit": "tsp" },
+      { "name": "Water", "qty": 1000, "unit": "ml" }
+    ],
+    "steps": [
+      "Rinse the rice, then put it in a pot with the water and salt. Bring to the boil.",
+      "Turn the heat right down, put the lid on, and leave it for 15 minutes. Then turn it off and leave the lid on for 5 more.",
+      "Spread it out to cool quickly and get it in the fridge within an hour. Rice is the one thing not to leave out."
+    ]
+  },
+  {
+    "seedId": "remix:egg-fried-rice",
+    "role": "remix",
+    "baseSeedId": "base:rice-pot",
+    "portionsUsed": 1,
+    "title": "Egg fried rice",
+    "description": "Cold rice fried with egg, peas and soy sauce.",
+    "category": "Vegetarian",
+    "servings": 1,
+    "estMinutes": 8,
+    "effort": 1,
+    "ingredients": [
+      { "name": "Eggs", "qty": 2, "unit": "piece" },
+      { "name": "Green peas", "qty": 60, "unit": "g", "label": "Veg", "anyOf": ["Sweet corn", "Carrot"] },
+      { "name": "Soy sauce", "qty": 1, "unit": "tbsp" },
+      { "name": "Canola oil", "qty": 1, "unit": "tbsp", "anyOf": ["Sunflower oil", "Olive oil"] }
+    ],
+    "steps": ["Scramble the eggs in hot oil, add the rice and peas, and fry for 4 minutes.", "Stir in the soy sauce."]
+  },
+  {
+    "seedId": "remix:rice-and-beans",
+    "role": "remix",
+    "baseSeedId": "base:rice-pot",
+    "portionsUsed": 1,
+    "title": "Rice and beans",
+    "description": "Rice warmed with beans and salsa, topped with cheese.",
+    "category": "Vegetarian",
+    "servings": 1,
+    "estMinutes": 5,
+    "effort": 1,
+    "ingredients": [
+      { "name": "Black beans (canned)", "qty": 120, "unit": "g", "label": "Beans", "anyOf": ["Kidney beans (canned)", "Pinto beans (canned)"] },
+      { "name": "Salsa", "qty": 3, "unit": "tbsp" },
+      { "name": "Cheddar cheese", "qty": 20, "unit": "g", "optional": true }
+    ],
+    "steps": ["Microwave the rice, beans and salsa together for 2 minutes, stir, and top with cheese."]
+  },
+  {
+    "seedId": "remix:tuna-rice-bowl",
+    "role": "remix",
+    "baseSeedId": "base:rice-pot",
+    "portionsUsed": 1,
+    "title": "Tuna mayo rice bowl",
+    "description": "Rice with tuna, mayo, soy and cucumber. No cooking if the rice is warmed.",
+    "category": "Seafood",
+    "servings": 1,
+    "estMinutes": 4,
+    "effort": 1,
+    "ingredients": [
+      { "name": "Canned tuna", "qty": 120, "unit": "g", "anyOf": ["Canned salmon"] },
+      { "name": "Mayonnaise", "qty": 1, "unit": "tbsp" },
+      { "name": "Soy sauce", "qty": 1, "unit": "tsp" },
+      { "name": "Cucumber", "qty": 60, "unit": "g", "optional": true }
+    ],
+    "steps": ["Warm the rice. Mix the tuna with the mayo, put it on top, and add soy and cucumber."]
+  },
+
+  {
+    "seedId": "base:lentil-dal",
+    "role": "base",
+    "title": "Easy lentil dal",
+    "description": "Red lentils simmered with coconut milk, tomatoes and curry powder. Mostly cupboard food.",
+    "category": "Vegetarian",
+    "servings": 6,
+    "estMinutes": 35,
+    "activeMinutes": 10,
+    "effort": 1,
+    "keepsDays": 4,
+    "freezes": true,
+    "ingredients": [
+      { "name": "Lentils", "qty": 400, "unit": "g" },
+      { "name": "Coconut milk (canned)", "qty": 400, "unit": "ml" },
+      { "name": "Canned tomatoes", "qty": 400, "unit": "g" },
+      { "name": "Vegetable broth", "qty": 1000, "unit": "ml", "anyOf": ["Chicken broth"] },
+      { "name": "Onion", "qty": 1, "unit": "piece", "optional": true },
+      { "name": "Garlic", "qty": 3, "unit": "piece", "optional": true },
+      { "name": "Curry powder", "qty": 2, "unit": "tbsp" },
+      { "name": "Salt", "qty": 1, "unit": "tsp" }
+    ],
+    "steps": [
+      "If using onion and garlic, soften them in a little oil in a big pot for 5 minutes.",
+      "Add everything else, bring to the boil, then simmer for 25 minutes, stirring now and then, until the lentils have broken down.",
+      "Add water if it gets too thick. Taste and add salt."
+    ]
+  },
+  {
+    "seedId": "remix:dal-rice",
+    "role": "remix",
+    "baseSeedId": "base:lentil-dal",
+    "portionsUsed": 1,
+    "title": "Dal with rice and yogurt",
+    "description": "Dal over rice with a spoon of yogurt.",
+    "category": "Vegetarian",
+    "servings": 1,
+    "estMinutes": 15,
+    "effort": 1,
+    "ingredients": [
+      { "name": "White rice", "qty": 75, "unit": "g", "label": "Rice", "anyOf": ["Brown rice"] },
+      { "name": "Plain yogurt", "qty": 50, "unit": "g", "optional": true }
+    ],
+    "steps": ["Cook the rice (or reheat some) and heat the dal.", "Serve together with yogurt on top."]
+  },
+  {
+    "seedId": "remix:dal-flatbread",
+    "role": "remix",
+    "baseSeedId": "base:lentil-dal",
+    "portionsUsed": 1,
+    "title": "Dal and warm flatbread",
+    "description": "A bowl of dal to scoop up with toasted pita.",
+    "category": "Vegetarian",
+    "servings": 1,
+    "estMinutes": 5,
+    "effort": 1,
+    "ingredients": [{ "name": "Pita bread", "qty": 1, "unit": "piece", "anyOf": ["Flour tortillas"] }],
+    "steps": ["Heat the dal. Toast the pita, tear it up and dip."]
+  },
+  {
+    "seedId": "remix:dal-spinach-egg",
+    "role": "remix",
+    "baseSeedId": "base:lentil-dal",
+    "portionsUsed": 1,
+    "title": "Dal with spinach and a fried egg",
+    "description": "Dal with a handful of spinach stirred in and an egg on top.",
+    "category": "Vegetarian",
+    "servings": 1,
+    "estMinutes": 8,
+    "effort": 1,
+    "ingredients": [
+      { "name": "Spinach", "qty": 60, "unit": "g", "anyOf": ["Kale"] },
+      { "name": "Eggs", "qty": 1, "unit": "piece" }
+    ],
+    "steps": ["Heat the dal and stir in the spinach until it wilts.", "Fry an egg and put it on top."]
+  },
+
+  {
+    "seedId": "base:meat-sauce",
+    "role": "base",
+    "title": "Big-batch meat sauce",
+    "description": "A double batch of simple meat sauce to go on pasta, potatoes or buns.",
+    "category": "Beef",
+    "servings": 8,
+    "estMinutes": 40,
+    "activeMinutes": 15,
+    "effort": 1,
+    "keepsDays": 4,
+    "freezes": true,
+    "ingredients": [
+      { "name": "Ground beef (80/20)", "qty": 900, "unit": "g", "label": "Mince", "anyCategory": "meat" },
+      { "name": "Tomato sauce", "qty": 1360, "unit": "g", "label": "Pasta sauce", "anyOf": ["Canned tomatoes"] },
+      { "name": "Onion", "qty": 2, "unit": "piece", "optional": true },
+      { "name": "Garlic", "qty": 4, "unit": "piece", "optional": true },
+      { "name": "Olive oil", "qty": 2, "unit": "tbsp" },
+      { "name": "Oregano (dried)", "qty": 2, "unit": "tsp" }
+    ],
+    "steps": [
+      "Soften the onion and garlic (if using) in the oil for 5 minutes, then brown the mince.",
+      "Pour in the sauce and oregano and simmer for 20–30 minutes. Longer is fine.",
+      "Cool and split into tubs."
+    ]
+  },
+  {
+    "seedId": "remix:pasta-meat-sauce",
+    "role": "remix",
+    "baseSeedId": "base:meat-sauce",
+    "portionsUsed": 1,
+    "title": "Pasta with meat sauce",
+    "description": "The classic: pasta with a portion of sauce and some parmesan.",
+    "category": "Pasta",
+    "servings": 1,
+    "estMinutes": 12,
+    "effort": 1,
+    "ingredients": [
+      { "name": "Wheat pasta", "qty": 100, "unit": "g", "label": "Pasta", "anyOf": ["Whole wheat pasta", "Gluten-free pasta"] },
+      { "name": "Parmesan", "qty": 10, "unit": "g", "optional": true }
+    ],
+    "steps": ["Boil the pasta, heat the sauce, combine."]
+  },
+  {
+    "seedId": "remix:sloppy-joe",
+    "role": "remix",
+    "baseSeedId": "base:meat-sauce",
+    "portionsUsed": 1,
+    "title": "Sloppy joe bun",
+    "description": "Hot meat sauce piled into a toasted bun with cheese.",
+    "category": "Beef",
+    "servings": 1,
+    "estMinutes": 5,
+    "effort": 1,
+    "ingredients": [
+      { "name": "Burger buns", "qty": 80, "unit": "g", "label": "Bun", "anyOf": ["White bread", "Whole wheat bread"] },
+      { "name": "Cheddar cheese", "qty": 20, "unit": "g", "optional": true }
+    ],
+    "steps": ["Toast the bun, heat the sauce, pile it in."]
+  },
+  {
+    "seedId": "remix:meat-sauce-potato",
+    "role": "remix",
+    "baseSeedId": "base:meat-sauce",
+    "portionsUsed": 1,
+    "title": "Meat sauce baked potato",
+    "description": "A microwaved potato topped with meat sauce and cheese.",
+    "category": "Beef",
+    "servings": 1,
+    "estMinutes": 12,
+    "effort": 1,
+    "ingredients": [
+      { "name": "Potato", "qty": 1, "unit": "piece", "label": "Potato", "anyOf": ["Sweet potato"] },
+      { "name": "Cheddar cheese", "qty": 30, "unit": "g", "optional": true }
+    ],
+    "steps": ["Microwave the potato for 8–10 minutes until soft.", "Split it and top with hot sauce and cheese."]
+  },
+
+  {
+    "seedId": "base:egg-bake",
+    "role": "base",
+    "title": "Egg bake",
+    "description": "Eggs, cheese and any veg baked in one dish and cut into squares. Grab one cold or warm it up.",
+    "category": "Breakfast",
+    "servings": 6,
+    "estMinutes": 35,
+    "activeMinutes": 10,
+    "effort": 1,
+    "keepsDays": 4,
+    "freezes": true,
+    "ingredients": [
+      { "name": "Eggs", "qty": 12, "unit": "piece" },
+      { "name": "Cheddar cheese", "qty": 150, "unit": "g" },
+      { "name": "Spinach", "qty": 100, "unit": "g", "label": "Any veg", "anyOf": ["Bell pepper", "Mushrooms", "Broccoli", "Zucchini"] },
+      { "name": "Ham", "qty": 150, "unit": "g", "optional": true },
+      { "name": "Whole milk", "qty": 120, "unit": "ml", "label": "Milk", "anyOf": ["2% milk", "Lactose-free milk", "Oat milk", "Soy milk"] },
+      { "name": "Salt", "qty": 1, "unit": "tsp" }
+    ],
+    "steps": [
+      "Heat the oven to 180°C (350°F) and grease a baking dish.",
+      "Whisk the eggs, milk and salt. Stir in the cheese, chopped veg and ham (if using).",
+      "Pour into the dish and bake for 25–30 minutes, until set in the middle.",
+      "Cool, then cut into 6 squares."
+    ]
+  },
+  {
+    "seedId": "remix:egg-bake-sandwich",
+    "role": "remix",
+    "baseSeedId": "base:egg-bake",
+    "portionsUsed": 1,
+    "title": "Egg bake sandwich",
+    "description": "A warm square of egg bake in toast or a bun.",
+    "category": "Breakfast",
+    "servings": 1,
+    "estMinutes": 4,
+    "effort": 1,
+    "ingredients": [{ "name": "White bread", "qty": 2, "unit": "piece", "label": "Bread", "anyOf": ["Whole wheat bread", "Burger buns"] }],
+    "steps": ["Toast the bread, warm the egg bake for 40 seconds, and sandwich."]
+  },
+  {
+    "seedId": "remix:egg-bake-wrap",
+    "role": "remix",
+    "baseSeedId": "base:egg-bake",
+    "portionsUsed": 1,
+    "title": "Breakfast wrap",
+    "description": "Egg bake rolled up in a tortilla with salsa.",
+    "category": "Breakfast",
+    "servings": 1,
+    "estMinutes": 3,
+    "effort": 1,
+    "ingredients": [
+      { "name": "Flour tortillas", "qty": 1, "unit": "piece" },
+      { "name": "Salsa", "qty": 2, "unit": "tbsp", "optional": true }
+    ],
+    "steps": ["Warm the egg bake, roll it up in the tortilla with salsa."]
+  },
+  {
+    "seedId": "remix:egg-bake-plate",
+    "role": "remix",
+    "baseSeedId": "base:egg-bake",
+    "portionsUsed": 1,
+    "title": "Egg bake with toast and fruit",
+    "description": "A square of egg bake with buttered toast and a piece of fruit.",
+    "category": "Breakfast",
+    "servings": 1,
+    "estMinutes": 4,
+    "effort": 1,
+    "ingredients": [
+      { "name": "Whole wheat bread", "qty": 1, "unit": "piece", "anyOf": ["White bread"] },
+      { "name": "Apple", "qty": 1, "unit": "piece", "label": "Fruit", "anyOf": ["Banana", "Orange", "Pear", "Mandarin"] }
+    ],
+    "steps": ["Toast the bread, warm the egg bake, and add the fruit."]
+  },
+
+  {
+    "seedId": "base:veg-soup",
+    "role": "base",
+    "title": "Any-veg soup",
+    "description": "Potatoes and whatever veg need using up, simmered in broth. Blend it or don't.",
+    "category": "Vegetarian",
+    "servings": 6,
+    "estMinutes": 40,
+    "activeMinutes": 15,
+    "effort": 1,
+    "keepsDays": 4,
+    "freezes": true,
+    "ingredients": [
+      { "name": "Potato", "qty": 500, "unit": "g", "anyOf": ["Sweet potato"] },
+      { "name": "Carrot", "qty": 400, "unit": "g", "label": "Any veg", "anyCategory": "produce" },
+      { "name": "Vegetable broth", "qty": 1500, "unit": "ml", "anyOf": ["Chicken broth"] },
+      { "name": "White beans (canned)", "qty": 400, "unit": "g", "optional": true },
+      { "name": "Onion", "qty": 1, "unit": "piece", "optional": true },
+      { "name": "Olive oil", "qty": 2, "unit": "tbsp" },
+      { "name": "Salt", "qty": 1, "unit": "tsp" }
+    ],
+    "steps": [
+      "Chop everything roughly. Soften the onion (if using) in the oil for a few minutes.",
+      "Add the veg and broth, bring to the boil and simmer for 20–25 minutes until the potato is soft.",
+      "Add the beans if using. Blend if you like it smooth, or mash a bit with a potato masher. Season."
+    ]
+  },
+  {
+    "seedId": "remix:soup-grilled-cheese",
+    "role": "remix",
+    "baseSeedId": "base:veg-soup",
+    "portionsUsed": 1,
+    "title": "Soup and grilled cheese",
+    "description": "A bowl of soup with a crisp cheese toastie for dunking.",
+    "category": "Vegetarian",
+    "servings": 1,
+    "estMinutes": 8,
+    "effort": 1,
+    "ingredients": [
+      { "name": "White bread", "qty": 2, "unit": "piece", "anyOf": ["Whole wheat bread"] },
+      { "name": "Cheddar cheese", "qty": 40, "unit": "g" },
+      { "name": "Butter", "qty": 10, "unit": "g" }
+    ],
+    "steps": ["Butter the outsides of the bread, fill with cheese, and fry 2–3 minutes a side.", "Heat the soup."]
+  },
+  {
+    "seedId": "remix:soup-pasta",
+    "role": "remix",
+    "baseSeedId": "base:veg-soup",
+    "portionsUsed": 1,
+    "title": "Hearty soup with pasta",
+    "description": "Soup made into a meal with small pasta and parmesan.",
+    "category": "Vegetarian",
+    "servings": 1,
+    "estMinutes": 12,
+    "effort": 1,
+    "ingredients": [
+      { "name": "Wheat pasta", "qty": 50, "unit": "g", "anyOf": ["Whole wheat pasta", "Gluten-free pasta"] },
+      { "name": "Parmesan", "qty": 15, "unit": "g", "optional": true }
+    ],
+    "steps": ["Simmer the pasta right in the soup with a splash of water until tender.", "Top with parmesan."]
+  },
+  {
+    "seedId": "remix:soup-toast",
+    "role": "remix",
+    "baseSeedId": "base:veg-soup",
+    "portionsUsed": 1,
+    "title": "Soup with buttered toast",
+    "description": "The zero-effort version: soup and toast.",
+    "category": "Vegetarian",
+    "servings": 1,
+    "estMinutes": 4,
+    "effort": 1,
+    "ingredients": [
+      { "name": "Whole wheat bread", "qty": 2, "unit": "piece", "anyOf": ["White bread"] },
+      { "name": "Butter", "qty": 10, "unit": "g" }
+    ],
+    "steps": ["Heat the soup. Toast and butter the bread."]
+  },
+
+  {
+    "seedId": "base:overnight-oats",
+    "role": "base",
+    "title": "Overnight oats jars",
+    "description": "Oats soaked in milk and yogurt overnight. Five jars in ten minutes, nothing to cook.",
+    "category": "Breakfast",
+    "servings": 5,
+    "estMinutes": 10,
+    "activeMinutes": 10,
+    "effort": 1,
+    "keepsDays": 4,
+    "freezes": false,
+    "ingredients": [
+      { "name": "Rolled oats", "qty": 250, "unit": "g" },
+      { "name": "Whole milk", "qty": 600, "unit": "ml", "label": "Milk", "anyOf": ["2% milk", "Lactose-free milk", "Oat milk", "Almond milk (unsweetened)", "Soy milk"] },
+      { "name": "Greek yogurt (nonfat)", "qty": 250, "unit": "g", "optional": true, "anyOf": ["Plain yogurt"] },
+      { "name": "Chia seeds", "qty": 2, "unit": "tbsp", "optional": true },
+      { "name": "Honey", "qty": 2, "unit": "tbsp", "optional": true, "anyOf": ["Maple syrup"] }
+    ],
+    "steps": [
+      "Stir everything together in a big bowl.",
+      "Split into 5 jars or tubs, cover, and put in the fridge. Ready the next morning, and good for 4 days."
+    ]
+  },
+  {
+    "seedId": "remix:oats-pb-banana",
+    "role": "remix",
+    "baseSeedId": "base:overnight-oats",
+    "portionsUsed": 1,
+    "title": "Peanut butter banana oats",
+    "description": "A jar of oats with sliced banana and peanut butter.",
+    "category": "Breakfast",
+    "servings": 1,
+    "estMinutes": 2,
+    "effort": 1,
+    "ingredients": [
+      { "name": "Banana", "qty": 1, "unit": "piece" },
+      { "name": "Peanut butter", "qty": 1, "unit": "tbsp", "anyOf": ["Almond butter"] }
+    ],
+    "steps": ["Slice the banana onto the oats and add the peanut butter."]
+  },
+  {
+    "seedId": "remix:oats-berries",
+    "role": "remix",
+    "baseSeedId": "base:overnight-oats",
+    "portionsUsed": 1,
+    "title": "Berry oats",
+    "description": "A jar of oats topped with berries.",
+    "category": "Breakfast",
+    "servings": 1,
+    "estMinutes": 1,
+    "effort": 1,
+    "ingredients": [{ "name": "Blueberries", "qty": 75, "unit": "g", "label": "Berries", "anyOf": ["Strawberries", "Raspberries", "Blackberries"] }],
+    "steps": ["Tip the berries on top. Frozen berries work too: they thaw in the jar."]
+  },
+  {
+    "seedId": "remix:warm-apple-oats",
+    "role": "remix",
+    "baseSeedId": "base:overnight-oats",
+    "portionsUsed": 1,
+    "title": "Warm apple cinnamon oats",
+    "description": "A jar of oats microwaved with grated apple and cinnamon.",
+    "category": "Breakfast",
+    "servings": 1,
+    "estMinutes": 4,
+    "effort": 1,
+    "ingredients": [
+      { "name": "Apple", "qty": 1, "unit": "piece", "anyOf": ["Pear"] },
+      { "name": "Cinnamon", "qty": 0.5, "unit": "tsp" }
+    ],
+    "steps": ["Grate the apple into the oats, add cinnamon, and microwave for 2 minutes."]
+  },
+
+  {
+    "seedId": "plate:snack-plate",
+    "role": "plate",
+    "title": "Cheese and fruit snack plate",
+    "description": "Cheese, rice cakes, an apple and a handful of nuts. Counts as a meal.",
+    "category": "Snack",
+    "servings": 1,
+    "estMinutes": 3,
+    "effort": 1,
+    "ingredients": [
+      { "name": "Cheddar cheese", "qty": 40, "unit": "g", "label": "Cheese", "anyOf": ["Gouda", "Swiss cheese", "Brie"] },
+      { "name": "Rice cakes", "qty": 20, "unit": "g", "anyOf": ["Whole wheat bread"] },
+      { "name": "Apple", "qty": 1, "unit": "piece", "label": "Fruit", "anyOf": ["Pear", "Grapes", "Banana"] },
+      { "name": "Almonds", "qty": 25, "unit": "g", "optional": true, "anyOf": ["Cashews", "Walnuts", "Peanuts"] }
+    ],
+    "steps": ["Put it all on a plate. Slice the apple if you feel like it."]
+  },
+  {
+    "seedId": "plate:yogurt-bowl",
+    "role": "plate",
+    "title": "Yogurt bowl",
+    "description": "Thick yogurt with fruit and a drizzle of honey.",
+    "category": "Breakfast",
+    "servings": 1,
+    "estMinutes": 2,
+    "effort": 1,
+    "ingredients": [
+      { "name": "Greek yogurt (nonfat)", "qty": 200, "unit": "g", "anyOf": ["Plain yogurt"] },
+      { "name": "Blueberries", "qty": 75, "unit": "g", "label": "Fruit", "anyOf": ["Strawberries", "Raspberries", "Banana"] },
+      { "name": "Honey", "qty": 1, "unit": "tbsp", "optional": true },
+      { "name": "Almonds", "qty": 15, "unit": "g", "optional": true }
+    ],
+    "steps": ["Spoon the yogurt into a bowl and top with the rest."]
+  },
+  {
+    "seedId": "plate:eggs-toast",
+    "role": "plate",
+    "title": "Eggs on toast",
+    "description": "Two eggs, any way, on buttered toast.",
+    "category": "Breakfast",
+    "servings": 1,
+    "estMinutes": 6,
+    "effort": 1,
+    "ingredients": [
+      { "name": "Eggs", "qty": 2, "unit": "piece" },
+      { "name": "Whole wheat bread", "qty": 2, "unit": "piece", "anyOf": ["White bread"] },
+      { "name": "Butter", "qty": 10, "unit": "g" }
+    ],
+    "steps": ["Toast the bread. Fry, scramble or microwave the eggs (1 minute in a mug, stirring halfway)."]
+  },
+  {
+    "seedId": "plate:pb-banana-toast",
+    "role": "plate",
+    "title": "Peanut butter banana toast",
+    "description": "Toast with peanut butter and sliced banana.",
+    "category": "Breakfast",
+    "servings": 1,
+    "estMinutes": 3,
+    "effort": 1,
+    "ingredients": [
+      { "name": "Whole wheat bread", "qty": 2, "unit": "piece", "anyOf": ["White bread", "Rice cakes"] },
+      { "name": "Peanut butter", "qty": 2, "unit": "tbsp", "anyOf": ["Almond butter"] },
+      { "name": "Banana", "qty": 1, "unit": "piece" }
+    ],
+    "steps": ["Toast, spread, slice the banana on top."]
+  },
+  {
+    "seedId": "plate:hummus-plate",
+    "role": "plate",
+    "title": "Hummus and dippers",
+    "description": "Hummus with pita and raw veg sticks.",
+    "category": "Snack",
+    "servings": 1,
+    "estMinutes": 4,
+    "effort": 1,
+    "ingredients": [
+      { "name": "Hummus", "qty": 80, "unit": "g" },
+      { "name": "Pita bread", "qty": 1, "unit": "piece", "anyOf": ["Rice cakes"] },
+      { "name": "Carrot", "qty": 100, "unit": "g", "label": "Veg sticks", "anyOf": ["Cucumber", "Bell pepper", "Celery"] },
+      { "name": "Feta", "qty": 30, "unit": "g", "optional": true }
+    ],
+    "steps": ["Cut the veg into sticks and warm the pita if you want. Dip."]
+  },
+  {
+    "seedId": "plate:tuna-crackers",
+    "role": "plate",
+    "title": "Tuna mayo on rice cakes",
+    "description": "Tuna mixed with mayo on rice cakes, with cucumber.",
+    "category": "Seafood",
+    "servings": 1,
+    "estMinutes": 3,
+    "effort": 1,
+    "ingredients": [
+      { "name": "Canned tuna", "qty": 120, "unit": "g", "anyOf": ["Canned salmon"] },
+      { "name": "Mayonnaise", "qty": 1, "unit": "tbsp" },
+      { "name": "Rice cakes", "qty": 25, "unit": "g", "anyOf": ["Whole wheat bread"] },
+      { "name": "Cucumber", "qty": 80, "unit": "g", "optional": true }
+    ],
+    "steps": ["Mix the tuna and mayo, spread it on the rice cakes, and add cucumber on the side."]
+  },
+  {
+    "seedId": "plate:cheese-quesadilla",
+    "role": "plate",
+    "title": "Cheese quesadilla",
+    "description": "Melted cheese in a crisp tortilla. Five minutes, one pan.",
+    "category": "Snack",
+    "servings": 1,
+    "estMinutes": 6,
+    "effort": 1,
+    "ingredients": [
+      { "name": "Flour tortillas", "qty": 2, "unit": "piece" },
+      { "name": "Cheddar cheese", "qty": 60, "unit": "g", "label": "Cheese", "anyOf": ["Mozzarella", "Gouda"] },
+      { "name": "Salsa", "qty": 2, "unit": "tbsp", "optional": true }
+    ],
+    "steps": ["Cheese between two tortillas, in a dry pan, 2–3 minutes a side."]
+  },
+  {
+    "seedId": "plate:cottage-cheese-fruit",
+    "role": "plate",
+    "title": "Cottage cheese and fruit",
+    "description": "A bowl of cottage cheese with fruit. High in protein, no prep.",
+    "category": "Snack",
+    "servings": 1,
+    "estMinutes": 2,
+    "effort": 1,
+    "ingredients": [
+      { "name": "Cottage cheese", "qty": 200, "unit": "g", "anyOf": ["Greek yogurt (nonfat)"] },
+      { "name": "Pineapple", "qty": 100, "unit": "g", "label": "Fruit", "anyOf": ["Peach", "Strawberries", "Blueberries", "Mango"] }
+    ],
+    "steps": ["Spoon into a bowl and add the fruit."]
+  }
+]

@@ -1,66 +1,70 @@
 import type { ComponentType } from 'react'
-import { NavLink, Navigate, Route, Routes } from 'react-router-dom'
-import { CalendarCheck, CalendarDays, CookingPot, Refrigerator, Settings as SettingsIcon, ShoppingBasket } from 'lucide-react'
+import { Link, Navigate, Route, Routes, useLocation } from 'react-router-dom'
+import { ChefHat, Refrigerator, ShoppingBasket, Utensils } from 'lucide-react'
 import './App.css'
+import BatchSetup from './pages/BatchSetup'
+import Cook from './pages/Cook'
+import CookMode from './pages/CookMode'
 import Ingredients from './pages/Ingredients'
-import Pantry from './pages/Pantry'
-import Placeholder from './pages/Placeholder'
-import Plan from './pages/Plan'
+import Kitchen from './pages/Kitchen'
+import Now from './pages/Now'
 import RecipeDetail from './pages/RecipeDetail'
 import RecipeEditor from './pages/RecipeEditor'
 import Recipes from './pages/Recipes'
 import Settings from './pages/Settings'
-import Today from './pages/Today'
-import Shopping from './pages/Shopping'
+import Shop from './pages/Shop'
 
 interface Tab {
   path: string
   label: string
   Icon: ComponentType<{ size?: number; 'aria-hidden'?: boolean }>
+  /** Other screens that belong to this tab, so it stays lit on them. */
+  also?: string[]
 }
 
+/** Four places, each answering one question: what can I eat, what do I have, what do I cook, what do I buy. */
 const TABS: Tab[] = [
-  { path: '/today', label: 'Today', Icon: CalendarCheck },
-  { path: '/pantry', label: 'Pantry', Icon: Refrigerator },
-  { path: '/recipes', label: 'Recipes', Icon: CookingPot },
-  { path: '/plan', label: 'Plan', Icon: CalendarDays },
-  { path: '/shopping', label: 'Shopping', Icon: ShoppingBasket },
-  { path: '/settings', label: 'Settings', Icon: SettingsIcon },
-]
-
-/** Screens that are not built yet. */
-const PLACEHOLDERS = [
-  { path: '/leftovers', label: 'Leftovers', blurb: 'Cooked food waiting to be eaten.' },
-  { path: '/log', label: 'Log', blurb: 'Calories and protein against your targets.' },
+  { path: '/now', label: 'Now', Icon: Utensils, also: ['/settings', '/ingredients'] },
+  { path: '/kitchen', label: 'Kitchen', Icon: Refrigerator },
+  { path: '/cook', label: 'Cook', Icon: ChefHat, also: ['/recipes'] },
+  { path: '/shop', label: 'Shop', Icon: ShoppingBasket },
 ]
 
 export default function App() {
+  const { pathname } = useLocation()
+  const isActive = (t: Tab) => [t.path, ...(t.also ?? [])].some((p) => pathname === p || pathname.startsWith(`${p}/`))
   return (
     <div className="app">
       <main className="content">
         <Routes>
-          <Route path="/" element={<Navigate to="/today" replace />} />
-          <Route path="/today" element={<Today />} />
-          <Route path="/pantry" element={<Pantry />} />
-          <Route path="/ingredients" element={<Ingredients />} />
+          <Route path="/" element={<Navigate to="/now" replace />} />
+          <Route path="/now" element={<Now />} />
+          <Route path="/kitchen" element={<Kitchen />} />
+          <Route path="/cook" element={<Cook />} />
+          <Route path="/cook/batch" element={<BatchSetup />} />
+          <Route path="/cook/batch/:id/cook" element={<CookMode />} />
+          <Route path="/shop" element={<Shop />} />
           <Route path="/recipes" element={<Recipes />} />
           <Route path="/recipes/new" element={<RecipeEditor />} />
           <Route path="/recipes/:id" element={<RecipeDetail />} />
           <Route path="/recipes/:id/edit" element={<RecipeEditor />} />
-          <Route path="/plan" element={<Plan />} />
-          <Route path="/shopping" element={<Shopping />} />
+          <Route path="/ingredients" element={<Ingredients />} />
           <Route path="/settings" element={<Settings />} />
-          {PLACEHOLDERS.map((t) => (
-            <Route key={t.path} path={t.path} element={<Placeholder title={t.label} blurb={t.blurb} />} />
-          ))}
+          {/* where things used to be */}
+          <Route path="/today" element={<Navigate to="/now" replace />} />
+          <Route path="/pantry" element={<Navigate to="/kitchen" replace />} />
+          <Route path="/plan" element={<Navigate to="/cook" replace />} />
+          <Route path="/shopping" element={<Navigate to="/shop" replace />} />
+          <Route path="/leftovers" element={<Navigate to="/kitchen" replace />} />
+          <Route path="*" element={<Navigate to="/now" replace />} />
         </Routes>
       </main>
       <nav className="tabbar" aria-label="Main">
-        {TABS.map(({ path, label, Icon }) => (
-          <NavLink key={path} to={path} className={({ isActive }) => (isActive ? 'tab active' : 'tab')}>
-            <Icon size={24} aria-hidden />
-            {label}
-          </NavLink>
+        {TABS.map((t) => (
+          <Link key={t.path} to={t.path} className={isActive(t) ? 'tab active' : 'tab'} aria-current={isActive(t) ? 'page' : undefined}>
+            <t.Icon size={24} aria-hidden />
+            {t.label}
+          </Link>
         ))}
       </nav>
     </div>

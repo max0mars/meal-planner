@@ -40,6 +40,12 @@ export default function RecipeDetail() {
   // How many servings you want to cook, or null for the recipe as written. Only changes what is shown.
   const [target, setTarget] = useState<number | null>(null)
   const allPantry = useLiveQuery(() => db.pantryItems.toArray(), [])
+  // a base's remixes, and a remix's base
+  const remixes = useLiveQuery(() => db.recipes.filter((r) => r.role === 'remix' && r.baseRecipeId === recipeId).toArray(), [recipeId])
+  const base = useLiveQuery(async () => {
+    const r = await db.recipes.get(recipeId)
+    return r?.baseRecipeId != null ? ((await db.recipes.get(r.baseRecipeId)) ?? null) : null
+  }, [recipeId])
   // food that has gone off does not count towards what you have
   const pantry = useMemo(() => allPantry?.filter((p) => p.expiresOn >= todayIso()), [allPantry])
 
@@ -153,7 +159,36 @@ export default function RecipeDetail() {
         <h1>{recipe.title}</h1>
         {recipe.description && <p className="r-desc">{recipe.description}</p>}
         <RatingButtons recipeId={recipeId} rating={recipe.rating} />
-        {recipe.seedId && (
+        {recipe.role === 'base' && (
+          <>
+            <p className="hint">
+              A base: one big cook of {recipe.servings} portions that keeps {recipe.keepsDays ?? 4} days
+              {recipe.freezes ? ' and freezes well' : ''}. About {recipe.activeMinutes ?? recipe.estMinutes} minutes of hands-on work.
+            </p>
+            <Link to={`/cook/batch?recipe=${recipeId}`} className="btn-primary batch-this">
+              Batch cook this
+            </Link>
+            {remixes && remixes.length > 0 && (
+              <p className="hint">
+                Ways to eat it on the days after:{' '}
+                {remixes.map((r, i) => (
+                  <span key={r.id}>
+                    {i > 0 && ', '}
+                    <Link to={`/recipes/${r.id}`}>{r.title}</Link>
+                  </span>
+                ))}
+              </p>
+            )}
+          </>
+        )}
+        {recipe.role === 'remix' && base && (
+          <p className="hint">
+            A quick way to eat {recipe.portionsUsed ?? 1} {(recipe.portionsUsed ?? 1) === 1 ? 'portion' : 'portions'} of{' '}
+            <Link to={`/recipes/${base.id}`}>{base.title}</Link>. The ingredients below are just the extras.
+          </p>
+        )}
+        {recipe.role === 'plate' && <p className="hint">No cooking: put it on a plate and eat.</p>}
+        {recipe.seedId && !recipe.role && (
           <p className="hint">
             A starter recipe{recipe.category ? ` (${recipe.category.toLowerCase()})` : ''}.{' '}
             {recipe.servingsEstimated

@@ -1,6 +1,8 @@
 import Dexie, { type EntityTable } from 'dexie'
 import { DEFAULT_REGIONS, normalizeRegions } from './lib/cuisine'
+import { migrateToV4 } from './lib/migrateV4'
 import type {
+  Batch,
   Ingredient,
   Leftover,
   MealLog,
@@ -8,6 +10,8 @@ import type {
   PantryItem,
   Recipe,
   Settings,
+  ShopRun,
+  Staple,
   TagSensitivity,
   Trip,
 } from './types'
@@ -25,10 +29,15 @@ export const DEFAULT_SETTINGS: Settings = {
   preferFamiliar: true,
   preferredCuisines: DEFAULT_REGIONS,
   timeFormat: '12h',
+  portionsPerDay: 2,
+  coastDays: 3,
+  showNutrition: false,
+  eatNudgeHours: 0,
 }
 
 /** Settings after defaults: the fields added in later versions are always present. */
-export type ResolvedSettings = Settings & Required<Pick<Settings, 'mealTimes' | 'quickMinutes' | 'preferFamiliar' | 'preferredCuisines' | 'timeFormat'>>
+export type ResolvedSettings = Settings &
+  Required<Pick<Settings, 'mealTimes' | 'quickMinutes' | 'preferFamiliar' | 'preferredCuisines' | 'timeFormat' | 'portionsPerDay' | 'coastDays' | 'showNutrition' | 'eatNudgeHours'>>
 
 /** Stored settings with any newer fields filled in from the defaults, so old installs keep working. */
 export function withDefaults(stored?: Settings | null): ResolvedSettings {
@@ -55,6 +64,9 @@ export class MealPlannerDB extends Dexie {
   settings!: EntityTable<Settings, 'id'>
   trips!: EntityTable<Trip, 'id'>
   tagSensitivities!: EntityTable<TagSensitivity, 'tag'>
+  batches!: EntityTable<Batch, 'id'>
+  staples!: EntityTable<Staple, 'ingredientId'>
+  shopRuns!: EntityTable<ShopRun, 'id'>
 
   constructor(name = 'meal-planner') {
     super(name)
@@ -80,6 +92,17 @@ export class MealPlannerDB extends Dexie {
       ingredients: '++id, name, *aliases, category, sensitivity, *tags, barcode',
       trips: '++id, date',
     })
+    // v4: eat-when-you-can. Cooked food is kept as portions, big cooks are batches, and shopping is a restock run.
+    // Planned meals become batches and portions (see migrateV4.ts); the old tables stay so older backups still restore.
+    this.version(4)
+      .stores({
+        leftovers: '++id, recipeId, expiresOn, batchId',
+        mealLogs: '++id, date, at',
+        batches: '++id, status, recipeId',
+        staples: 'ingredientId',
+        shopRuns: '++id, status',
+      })
+      .upgrade((tx) => migrateToV4(tx))
   }
 }
 

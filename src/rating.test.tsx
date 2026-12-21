@@ -9,7 +9,7 @@ import { db, MealPlannerDB } from './db'
 import { nextRating, toggleRating } from './lib/rating'
 import { seedIfEmpty } from './lib/seed'
 import { seedBaselineRecipes } from './lib/seedRecipes'
-import { useRecipeRows } from './lib/useRecipeRows'
+import { useKitchen } from './lib/useKitchen'
 
 const open = (path: string) =>
   render(
@@ -56,16 +56,16 @@ describe('like and dislike', () => {
     expect((await db.recipes.get(r.id!))!.rating).toBe('dislike')
   })
 
-  it('a disliked recipe is never offered to the planner, and a liked one is', async () => {
+  it('a disliked recipe is never suggested, and a liked one is', async () => {
     const lasagne = await find('Lasagne')
-    const { result } = renderHook(() => useRecipeRows())
+    const { result } = renderHook(() => useKitchen())
     await waitFor(() => expect(result.current).not.toBeNull())
-    expect(result.current!.candidates.some((c) => c.recipe.id === lasagne.id)).toBe(true)
+    expect(result.current!.eatable.some((r) => r.id === lasagne.id)).toBe(true)
     await toggleRating(lasagne.id!, 'dislike')
-    await waitFor(() => expect(result.current!.candidates.some((c) => c.recipe.id === lasagne.id)).toBe(false))
+    await waitFor(() => expect(result.current!.eatable.some((r) => r.id === lasagne.id)).toBe(false))
     expect(result.current!.rows.some((r) => r.recipe.id === lasagne.id)).toBe(true) // still listed and choosable by hand
     await toggleRating(lasagne.id!, 'like')
-    await waitFor(() => expect(result.current!.candidates.some((c) => c.recipe.id === lasagne.id)).toBe(true))
+    await waitFor(() => expect(result.current!.eatable.some((r) => r.id === lasagne.id)).toBe(true))
   })
 
   it('"Liked" shows only liked recipes, and a disliked recipe sinks to the bottom of the list', async () => {

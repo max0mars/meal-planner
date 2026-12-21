@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Plus, ThumbsDown, ThumbsUp } from 'lucide-react'
+import { ArrowLeft, Plus, ThumbsDown, ThumbsUp } from 'lucide-react'
 import RecipeFilterBar from '../components/RecipeFilterBar'
 import { recipeNutrition } from '../lib/nutrition'
 import type { Ingredient } from '../types'
@@ -29,6 +29,9 @@ export default function Recipes() {
 
   return (
     <section>
+      <Link to="/cook" className="back">
+        <ArrowLeft size={20} aria-hidden /> Cook
+      </Link>
       <header className="page-head">
         <h1>Recipes</h1>
         {rows.length === 0 ? (

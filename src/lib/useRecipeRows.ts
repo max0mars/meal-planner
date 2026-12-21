@@ -2,11 +2,9 @@ import { useMemo } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db } from '../db'
 import type { Recipe } from '../types'
-import { isPreferred } from './cuisine'
 import { resolveRecipe, type DroppedLine } from './flexible'
 import { recipeNutrition } from './nutrition'
 import { todayIso } from './pantry'
-import type { Candidate } from './planner'
 import { recipeDishes, recipeKinds } from './recipeFilters'
 import { classifyRecipe, type RecipeSafety } from './recipeSafety'
 import { useKitchenData } from './useKitchenData'
@@ -46,17 +44,6 @@ export function useRecipeRows() {
         dishes: recipeDishes(recipe, data.byId),
       }
     })
-    // what the planner may choose from: nothing you should avoid, and nothing you said you dislike
-    const candidates: Candidate[] = rows
-      .filter((r) => r.safety.status !== 'excluded' && r.recipe.rating !== 'dislike')
-      .map((r) => ({
-        recipe: r.recipe,
-        perServing: { kcal: r.nutrition.kcalPerServing, protein: r.nutrition.proteinPerServing },
-        kinds: r.kinds,
-        warn: r.safety.status === 'warn',
-        familiar: isPreferred(r.recipe.cuisine, data.settings.preferredCuisines),
-        liked: r.recipe.rating === 'like',
-      }))
-    return { rows, candidates, recipeById: new Map(rows.map((r) => [r.recipe.id, r])), data }
+    return { rows, recipeById: new Map(rows.map((r) => [r.recipe.id, r])), data }
   }, [recipes, data, pantry])
 }

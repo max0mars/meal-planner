@@ -1,16 +1,23 @@
 import { useMemo, useState } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
-import { Plus, ReceiptText, X } from 'lucide-react'
+import { Plus, ReceiptText, Snowflake, X } from 'lucide-react'
 import { db } from '../db'
 import AddGroceries, { type QuickPicks } from '../components/AddGroceries'
+import IngredientPicker from '../components/IngredientPicker'
 import ReceiptFlow from '../components/ReceiptFlow'
+import Sheet, { UndoNote } from '../components/Sheet'
 import { TAG_LABEL } from '../data/tags'
+import { eatPortion, freezePortions, removeStaple, restorePortions, setStaple, thawPortions, tossPortions, undoLog } from '../lib/kitchenEdit'
+import { eatFirst, portionName, portionStatus, portionWhen, where } from '../lib/portions'
+import { formatAmount } from '../lib/scaling'
+import { useRecipeRows } from '../lib/useRecipeRows'
 import {
   LOCATION_LABEL,
   LOCATION_ORDER,
   SOON_DAYS,
   daysLeft,
   amountLabel,
+  defaultUnit,
   expiryLabel,
   expiryStatus,
   formatDate,
@@ -21,7 +28,7 @@ import {
 } from '../lib/pantry'
 import { effectiveSensitivity, tagLevelMap } from '../lib/sensitivity'
 import { useShoppingFoodIds } from '../lib/useShoppingFoodIds'
-import type { Ingredient, PantryItem, StorageLocation } from '../types'
+import type { Ingredient, Leftover, PantryItem, StorageLocation } from '../types'
 
 type Filter = 'all' | StorageLocation
 
@@ -29,14 +36,23 @@ function plural(n: number, one: string, many: string) {
   return `${n} ${n === 1 ? one : many}`
 }
 
-export default function Pantry() {
+/** What the urgency groups are called here: food to check, food to use first, and the rest. */
+const GROUP_TITLE: Record<string, string> = { expired: 'Past date: check it', soon: 'Use first', later: 'Everything else' }
+
+/** What you have: cooked food first, then food to use first, then everything else. */
+export default function Kitchen() {
   const [adding, setAdding] = useState(false)
   const [filter, setFilter] = useState<Filter>('all')
   const [openId, setOpenId] = useState<number | null>(null)
   const [scanning, setScanning] = useState(false)
   const [receiptNote, setReceiptNote] = useState('')
   const [removed, setRemoved] = useState<{ item: PantryItem; name: string } | null>(null)
+  const [note, setNote] = useState<{ text: string; undo?: () => Promise<unknown> } | null>(null)
+  const [editingStaples, setEditingStaples] = useState(false)
   const onShoppingList = useShoppingFoodIds()
+  const rows = useRecipeRows()
+  const portions = useLiveQuery(() => db.leftovers.toArray(), [])
+  const staples = useLiveQuery(() => db.staples.toArray(), [])
 
   const items = useLiveQuery(() => db.pantryItems.toArray(), [])
   const ingredients = useLiveQuery(() => db.ingredients.toArray(), [])
@@ -72,7 +88,20 @@ export default function Pantry() {
     return { title: 'Common buys', items: common.slice(0, 6) }
   }, [items, ingredients, byId, levels])
 
-  if (!items || !ingredients || !tagRows) return <p className="muted">Loading…</p>
+  if (!items || !ingredients || !tagRows || !portions || !staples) return <p className="muted">Loading…</p>
+  const stapleIds = new Set(staples.map((s) => s.ingredientId))
+  const cooked = eatFirst(portions)
+  const titles = new Map((rows?.rows ?? []).map((r) => [r.recipe.id, r.recipe]))
+  const name = (p: Leftover) => portionName(p, titles)
+  const eat = async (p: Leftover) => {
+    const n = p.recipeId != null ? rows?.recipeById.get(p.recipeId)?.nutrition : undefined
+    const id = await eatPortion(p.id!, { label: name(p), kcal: n?.kcalPerServing ?? 0, protein: n?.proteinPerServing ?? 0 })
+    if (id != null) setNote({ text: `Logged ${name(p)}.`, undo: () => undoLog(id) })
+  }
+  const toss = async (p: Leftover) => {
+    const gone = await tossPortions(p.id!)
+    if (gone) setNote({ text: `Tossed ${name(p)}.`, undo: () => restorePortions(gone) })
+  }
 
   const total = items.length
   const pastDate = items.filter((p) => daysLeft(p.expiresOn, today) < 0).length
@@ -84,10 +113,10 @@ export default function Pantry() {
   return (
     <section>
       <header className="page-head">
-        <h1>Pantry</h1>
-        {total === 0 ? (
+        <h1>Kitchen</h1>
+        {total === 0 && cooked.length === 0 ? (
           <p className="lede">Nothing here yet. Add what you buy and each item gets a use-by date automatically.</p>
-        ) : (
+        ) : total === 0 ? null : (
           <p className="summary">
             {plural(total, 'item', 'items')}.
             {pastDate > 0 && <span className="avoid"> {pastDate} past date.</span>}
@@ -95,6 +124,65 @@ export default function Pantry() {
           </p>
         )}
       </header>
+
+      {note && (
+        <UndoNote
+          text={note.text}
+          onUndo={
+            note.undo &&
+            (async () => {
+              await note.undo!()
+              setNote(null)
+            })
+          }
+        />
+      )}
+
+      {cooked.length > 0 && (
+        <div className="group cooked">
+          <h2 className="group-title">
+            Cooked food <span className="count">{cooked.reduce((s, p) => s + p.servingsLeft, 0)} portions</span>
+          </h2>
+          <ul className="pantry-list">
+            {cooked.map((p) => {
+              const status = portionStatus(p, today)
+              const frozen = where(p) === 'freezer'
+              return (
+                <li key={p.id} className={`portion-row ${status}`}>
+                  <span className="pantry-body">
+                    <span className="r-name">{name(p)}</span>
+                    <span className="r-nums">
+                      <span>
+                        {p.servingsLeft} {p.servingsLeft === 1 ? 'portion' : 'portions'}
+                      </span>
+                      <span className="time-left">{portionWhen(p, today)}</span>
+                    </span>
+                  </span>
+                  <span className="eat-actions">
+                    {!frozen && (
+                      <button type="button" className="btn-outline" onClick={() => eat(p)} aria-label={`Eat one: ${name(p)}`}>
+                        Eat one
+                      </button>
+                    )}
+                    {frozen ? (
+                      <button type="button" className="btn-outline" onClick={() => thawPortions(p.id!)} aria-label={`Move ${name(p)} to the fridge`}>
+                        Move to fridge
+                      </button>
+                    ) : (
+                      <button type="button" className="btn-outline" onClick={() => freezePortions(p.id!, p.servingsLeft)} aria-label={`Freeze ${name(p)}`}>
+                        <Snowflake size={18} aria-hidden /> Freeze
+                      </button>
+                    )}
+                    <button type="button" className="btn-quiet" onClick={() => toss(p)} aria-label={`Toss ${name(p)}`}>
+                      Toss
+                    </button>
+                  </span>
+                </li>
+              )
+            })}
+          </ul>
+        </div>
+      )}
 
       {receiptNote && (
         <p className="added" role="status" key={receiptNote}>
@@ -132,7 +220,7 @@ export default function Pantry() {
       {groups.map((g) => (
         <div key={g.key} className="group">
           <h2 className={`group-title ${g.key}`}>
-            {g.title} <span className="count">{g.items.length}</span>
+            {GROUP_TITLE[g.key] ?? g.title} <span className="count">{g.items.length}</span>
           </h2>
           <ul className="pantry-list">
             {g.items.map((p) => (
@@ -148,6 +236,8 @@ export default function Pantry() {
                   db.pantryItems.delete(p.id!)
                 }}
                 level={effectiveSensitivity(byId.get(p.ingredientId)!, levels)}
+                staple={stapleIds.has(p.ingredientId)}
+                onStaple={(on) => (on ? setStaple({ ingredientId: p.ingredientId, keepQty: p.qty, unit: p.unit }) : removeStaple(p.ingredientId))}
               />
             ))}
           </ul>
@@ -155,6 +245,22 @@ export default function Pantry() {
       ))}
 
       {total > 0 && groups.length === 0 && <p className="empty">Nothing in the {filter} right now.</p>}
+
+      <div className="staples-line">
+        <p>
+          <strong>Always keep in:</strong>{' '}
+          {staples.length === 0
+            ? 'nothing yet. Foods you mark go on your essentials list when they run low.'
+            : staples
+                .map((s) => byId.get(s.ingredientId)?.name)
+                .filter(Boolean)
+                .join(', ')}
+        </p>
+        <button type="button" className="btn-quiet" onClick={() => setEditingStaples(true)}>
+          Change
+        </button>
+      </div>
+      {editingStaples && <StaplesSheet ingredients={ingredients} onClose={() => setEditingStaples(false)} />}
 
       {!adding && (
         <button className="btn-outline scan-receipt" onClick={() => setScanning(true)}>
@@ -192,6 +298,8 @@ function PantryRow({
   onToggle,
   onRemove,
   level,
+  staple,
+  onStaple,
 }: {
   item: PantryItem
   ingredient: Ingredient
@@ -200,6 +308,8 @@ function PantryRow({
   onToggle: () => void
   onRemove: () => void
   level: ReturnType<typeof effectiveSensitivity>
+  staple: boolean
+  onStaple: (on: boolean) => void
 }) {
   const days = daysLeft(item.expiresOn, today)
   const status = expiryStatus(days)
@@ -284,11 +394,51 @@ function PantryRow({
               ))}
             </select>
           </div>
+          <label className="check">
+            <input type="checkbox" checked={staple} onChange={(e) => onStaple(e.target.checked)} />
+            Always keep some in (goes on your essentials list when it runs low)
+          </label>
           <button className="btn-remove" onClick={onRemove}>
             Remove from pantry
           </button>
         </div>
       )}
     </li>
+  )
+}
+
+/** The foods you always keep in, and how much counts as stocked. */
+function StaplesSheet({ ingredients, onClose }: { ingredients: Ingredient[]; onClose: () => void }) {
+  const staples = useLiveQuery(() => db.staples.toArray(), [])
+  const byId = useMemo(() => new Map(ingredients.map((i) => [i.id!, i])), [ingredients])
+  const [adding, setAdding] = useState<Ingredient | null>(null)
+  return (
+    <Sheet title="Always keep in" onClose={onClose}>
+      <p className="hint">These go on your zero-prep essentials list when you have less than half the amount here.</p>
+      <ul className="pick-list">
+        {(staples ?? []).map((s) => (
+          <li key={s.ingredientId}>
+            <span>
+              <strong>{byId.get(s.ingredientId)?.name ?? 'Unknown food'}</strong>
+              <span className="hint"> keep {formatAmount(s.keepQty, s.unit)}</span>
+            </span>
+            <button type="button" className="btn-quiet" onClick={() => removeStaple(s.ingredientId)} aria-label={`Stop keeping ${byId.get(s.ingredientId)?.name}`}>
+              Remove
+            </button>
+          </li>
+        ))}
+      </ul>
+      <IngredientPicker
+        label="Add a food"
+        ingredients={ingredients}
+        value={adding}
+        onPick={async (food) => {
+          const unit = defaultUnit(food)
+          await setStaple({ ingredientId: food.id!, keepQty: unit === 'piece' ? 6 : unit === 'ml' ? 1000 : 500, unit })
+          setAdding(null)
+        }}
+        onClear={() => setAdding(null)}
+      />
+    </Sheet>
   )
 }

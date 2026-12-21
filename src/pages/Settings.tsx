@@ -5,16 +5,11 @@ import { ChevronRight } from 'lucide-react'
 import { db, withDefaults, type ResolvedSettings } from '../db'
 import BackupPanel from '../components/BackupPanel'
 import { CUISINE_REGIONS, cuisineRegion, normalizeRegions } from '../lib/cuisine'
-import TimeField from '../components/TimeField'
 import { useSettings } from '../lib/useKitchenData'
-import type { MealSlot, Settings as SettingsType } from '../types'
+import type { Settings as SettingsType } from '../types'
 
-const SLOTS: { id: MealSlot; label: string }[] = [
-  { id: 'breakfast', label: 'Breakfast' },
-  { id: 'lunch', label: 'Lunch' },
-  { id: 'dinner', label: 'Dinner' },
-  { id: 'snack', label: 'Snack' },
-]
+/** After how many hours without eating Now gives a gentle nudge. 0 is off. */
+const NUDGE_HOURS = [0, 4, 5, 6]
 
 /**
  * A number that saves as you type, as long as it is in range. What you are typing stays as typed, so a half-finished
@@ -96,17 +91,8 @@ export default function Settings() {
       // the older on/off flag follows the list of cuisines, so both always agree
       await db.settings.put({ ...next, preferFamiliar: (next.preferredCuisines?.length ?? 0) > 0 })
     })
-  const slots = settings.planSlots ?? []
   const toggleCuisine = (name: string) =>
     update((s) => ({ preferredCuisines: normalizeRegions(s.preferredCuisines.includes(name) ? s.preferredCuisines.filter((x) => x !== name) : [...s.preferredCuisines, name]) }))
-  const toggleSlot = (slot: MealSlot) =>
-    update((s) => {
-      const current = s.planSlots ?? []
-      const next = current.includes(slot) ? current.filter((x) => x !== slot) : [...current, slot]
-      // at least one meal always stays
-      return next.length > 0 ? { planSlots: SLOTS.map((x) => x.id).filter((id) => next.includes(id)) } : {}
-    })
-
   return (
     <section>
       <header className="page-head">
@@ -122,25 +108,52 @@ export default function Settings() {
       </Link>
 
       <div className="block-head">
-        <h2>Daily targets</h2>
-        <p>Your plan is checked against these, one day at a time.</p>
+        <h2>How you eat</h2>
+        <p>Used to count how many days of food you have ready, and how big a batch cook to make.</p>
       </div>
       <div className="dates">
-        <NumberSetting label="Calories" value={settings.kcalTarget} min={1000} max={6000} unit="kcal" onCommit={(v) => update({ kcalTarget: v })} />
-        <NumberSetting label="Protein" value={settings.proteinTarget} min={20} max={400} unit="g" onCommit={(v) => update({ proteinTarget: v })} />
+        <NumberSetting
+          label="Portions a day"
+          hint="Proper meals or big snacks on a usual day. Grazing counts."
+          value={settings.portionsPerDay}
+          min={1}
+          max={5}
+          unit="a day"
+          onCommit={(v) => update({ portionsPerDay: Math.round(v) })}
+        />
+        <NumberSetting label="A batch cook covers" value={settings.coastDays} min={2} max={4} unit="days" onCommit={(v) => update({ coastDays: Math.round(v) })} />
       </div>
 
       <div className="block-head">
-        <h2>Meals to plan</h2>
-        <p>The planner suggests the meals you tick here. Pick at least one.</p>
+        <h2>Nudge when I haven&apos;t eaten</h2>
+        <p>Only inside the app: Now puts the easiest option first and says how long it has been.</p>
       </div>
-      <div className="filters" role="group" aria-label="Meals to plan">
-        {SLOTS.map((s) => (
-          <button key={s.id} aria-pressed={slots.includes(s.id)} className={slots.includes(s.id) ? 'on' : ''} onClick={() => toggleSlot(s.id)}>
-            {s.label}
+      <div className="filters" role="group" aria-label="Nudge when I haven't eaten">
+        {NUDGE_HOURS.map((h) => (
+          <button key={h} aria-pressed={settings.eatNudgeHours === h} className={settings.eatNudgeHours === h ? 'on' : ''} onClick={() => update({ eatNudgeHours: h })}>
+            {h === 0 ? 'Off' : `After ${h} hours`}
           </button>
         ))}
       </div>
+
+      <div className="block-head">
+        <h2>Calories and protein</h2>
+        <p>Off unless you want them. When on, Now shows what you have eaten today against these.</p>
+      </div>
+      <div className="filters" role="group" aria-label="Show calories and protein">
+        <button aria-pressed={!settings.showNutrition} className={!settings.showNutrition ? 'on' : ''} onClick={() => update({ showNutrition: false })}>
+          Don&apos;t show
+        </button>
+        <button aria-pressed={settings.showNutrition} className={settings.showNutrition ? 'on' : ''} onClick={() => update({ showNutrition: true })}>
+          Show
+        </button>
+      </div>
+      {settings.showNutrition && (
+        <div className="dates">
+          <NumberSetting label="Calories" value={settings.kcalTarget} min={1000} max={6000} unit="kcal" onCommit={(v) => update({ kcalTarget: v })} />
+          <NumberSetting label="Protein" value={settings.proteinTarget} min={20} max={400} unit="g" onCommit={(v) => update({ proteinTarget: v })} />
+        </div>
+      )}
 
       <div className="block-head">
         <h2>Light-sensitivity limits</h2>
@@ -171,43 +184,8 @@ export default function Settings() {
       </div>
 
       <div className="block-head">
-        <h2>Time format</h2>
-        <p>How times look across the app. Times you have already set are not changed.</p>
-      </div>
-      <div className="filters" role="group" aria-label="Time format">
-        <button aria-pressed={settings.timeFormat === '12h'} className={settings.timeFormat === '12h' ? 'on' : ''} onClick={() => update({ timeFormat: '12h' })}>
-          12-hour (6:30 PM)
-        </button>
-        <button aria-pressed={settings.timeFormat === '24h'} className={settings.timeFormat === '24h' ? 'on' : ''} onClick={() => update({ timeFormat: '24h' })}>
-          24-hour (18:30)
-        </button>
-      </div>
-
-      <div className="block-head">
-        <h2>Meal times</h2>
-        <p>When you usually eat. Used for cooking start times and your calendar. You can change a single meal on the plan.</p>
-      </div>
-      <div className="time-stack">
-        {SLOTS.filter((s) => slots.includes(s.id)).map((s) => (
-          <div className="field" key={s.id}>
-            <span className="legend">{s.label}</span>
-            <TimeField label={s.label} value={settings.mealTimes[s.id]} format={settings.timeFormat} onChange={(time) => update((cur) => ({ mealTimes: { ...cur.mealTimes, [s.id]: time } }))} />
-          </div>
-        ))}
-      </div>
-      <NumberSetting
-        label="“Little time” means"
-        hint="A meal marked Quick, or a day marked little time, only gets recipes that take this long or less."
-        value={settings.quickMinutes}
-        min={10}
-        max={90}
-        unit="min"
-        onCommit={(v) => update({ quickMinutes: v })}
-      />
-
-      <div className="block-head">
         <h2>Everyday meals</h2>
-        <p>The planner leans towards the kinds of food you pick. Choose as many as you like, or none to treat every cuisine equally. Recipes you write yourself always count.</p>
+        <p>The recipe library can show just the kinds of food you pick. Choose as many as you like, or none. Recipes you write yourself always count.</p>
       </div>
       <div className="filters" role="group" aria-label="Cuisines to prefer">
         {CUISINE_REGIONS.map((region) => {
@@ -225,19 +203,6 @@ export default function Settings() {
           Clear all
         </button>
       )}
-
-      <div className="block-head">
-        <h2>Leftovers</h2>
-      </div>
-      <NumberSetting
-        label="Days cooked food keeps"
-        hint="Meals of the same recipe planned within this many days count as one cook, with the rest eaten as leftovers."
-        value={settings.leftoverShelfLifeDays}
-        min={1}
-        max={10}
-        unit="days"
-        onCommit={(v) => update({ leftoverShelfLifeDays: v })}
-      />
 
       <BackupPanel />
     </section>

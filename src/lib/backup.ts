@@ -1,7 +1,23 @@
 import { db, type MealPlannerDB } from '../db'
+import { migrateToV4 } from './migrateV4'
 
 /** Every table, in an order where a failed restore leaves nothing half-written (it all happens in one transaction). */
-const TABLES = ['ingredients', 'pantryItems', 'recipes', 'mealPlan', 'leftovers', 'mealLogs', 'settings', 'trips', 'tagSensitivities'] as const
+const TABLES = [
+  'ingredients',
+  'pantryItems',
+  'recipes',
+  'mealPlan',
+  'leftovers',
+  'mealLogs',
+  'settings',
+  'trips',
+  'tagSensitivities',
+  'batches',
+  'staples',
+  'shopRuns',
+] as const
+/** Tables added in version 4. A backup from before then has none, which means they were empty. */
+const ADDED_IN_V4 = new Set<string>(['batches', 'staples', 'shopRuns'])
 
 export const BACKUP_FORMAT = 'meal-planner-backup'
 
@@ -34,6 +50,10 @@ export function parseBackup(text: string): Backup {
     throw new BackupError('That file is not a Meal Planner backup.')
   }
   for (const name of TABLES) {
+    if (ADDED_IN_V4.has(name) && b.tables[name] === undefined) {
+      b.tables[name] = []
+      continue
+    }
     if (!Array.isArray(b.tables[name])) throw new BackupError(`The backup is missing its “${name}” list, so it may be damaged. Nothing was changed.`)
   }
   if (typeof b.version === 'number' && b.version > 100) throw new BackupError('That backup is from a different app version. Nothing was changed.')
@@ -49,6 +69,8 @@ export async function restoreBackup(backup: Backup, database: MealPlannerDB = db
       const rows = backup.tables[name]
       if (rows.length > 0) await database.table(name).bulkAdd(rows)
     }
+    // a backup from the day-and-slot version: its planned meals become batches and portions, as on upgrade
+    if ((backup.version ?? 0) < 4) await migrateToV4({ table: (name: string) => database.table(name) })
   })
   return { recipes: backup.tables.recipes.length, pantryItems: backup.tables.pantryItems.length }
 }

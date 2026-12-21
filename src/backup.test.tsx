@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import 'fake-indexeddb/auto'
 import { afterEach, describe, expect, it, beforeEach } from 'vitest'
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import App from './App'
 import viteConfig from '../vite.config.ts?raw'
@@ -34,6 +34,33 @@ describe('backup and restore', () => {
     for (const t of ['ingredients', 'pantryItems', 'recipes', 'trips', 'tagSensitivities', 'settings']) {
       expect(await target.table(t).toArray(), t).toEqual(await source.table(t).toArray())
     }
+  })
+
+  it('carries batches, always-keep foods and shopping runs', async () => {
+    const source = await populated()
+    await source.batches.add({ recipeId: 1, portions: 6, coastDays: 3, status: 'planned', remixPlan: [2], createdOn: '2026-01-04' })
+    await source.staples.put({ ingredientId: 3, keepQty: 12, unit: 'piece' })
+    await source.shopRuns.add({ tier: 'essentials', createdOn: '2026-01-04', status: 'active', items: [{ ingredientId: 3, grams: 600, reasons: ['Keep stocked'], useFirst: false, checked: true }] })
+    const target = new MealPlannerDB(`backup-${n++}`)
+    await restoreBackup(parseBackup(JSON.stringify(await exportBackup(source))), target)
+    for (const t of ['batches', 'staples', 'shopRuns']) expect(await target.table(t).toArray(), t).toEqual(await source.table(t).toArray())
+  })
+
+  it('restores a backup from before batches, turning its planned meals into a batch', async () => {
+    const source = await populated()
+    const rice = (await source.ingredients.where('name').equals('White rice').first())!
+    const recipeId = (await source.recipes.add({ title: 'Rice pot', servings: 4, servingsPerMeal: 1, ingredients: [{ ingredientId: rice.id!, qty: 300, unit: 'g' }], steps: [], estMinutes: 20, actualMinutesHistory: [] })) as number
+    const soon = new Date(Date.now() + 2 * 86_400_000).toLocaleDateString('en-CA')
+    await source.mealPlan.add({ date: soon, slot: 'dinner', recipeId, servingsPlanned: 2, status: 'planned' })
+    const old = JSON.parse(JSON.stringify(await exportBackup(source)))
+    old.version = 3
+    delete old.tables.batches
+    delete old.tables.staples
+    delete old.tables.shopRuns
+    const target = new MealPlannerDB(`backup-${n++}`)
+    await restoreBackup(parseBackup(JSON.stringify(old)), target)
+    expect(await target.batches.toArray()).toMatchObject([{ recipeId, portions: 2, plannedFor: soon, status: 'planned' }])
+    expect(await target.staples.count()).toBe(0)
   })
 
   it('restoring replaces what was there', async () => {
@@ -79,44 +106,34 @@ describe('the Settings screen', () => {
         <App />
       </MemoryRouter>,
     )
-  it('saves a changed meal time and keeps the others', async () => {
+  it('saves how many portions you eat a day and how long a batch covers', async () => {
     await seedIfEmpty()
     await db.settings.put({ ...DEFAULT_SETTINGS })
     open()
-    const [hour, minute, period] = within(await screen.findByRole('group', { name: 'Dinner' })).getAllByRole('combobox') as HTMLSelectElement[]
-    fireEvent.change(hour, { target: { value: '7' } }) // 7:15 PM, picked from the 12-hour fields
-    fireEvent.change(minute, { target: { value: '15' } })
-    expect(period.value).toBe('PM')
-    await waitFor(async () => expect((await db.settings.get(1))!.mealTimes).toMatchObject({ dinner: '19:15', lunch: '12:30' }))
+    fireEvent.change(await screen.findByLabelText('Portions a day'), { target: { value: '3' } })
+    fireEvent.change(screen.getByLabelText('A batch cook covers'), { target: { value: '4' } })
+    await waitFor(async () => expect(await db.settings.get(1)).toMatchObject({ portionsPerDay: 3, coastDays: 4 }))
   })
 
-  it('switches times between 12-hour and 24-hour, and an old install starts on 12-hour', async () => {
+  it('keeps calories and protein out of the way until you turn them on', async () => {
     await seedIfEmpty()
-    // settings saved before the option existed have no format
-    const { timeFormat: _omit, ...old } = DEFAULT_SETTINGS
-    void _omit
-    await db.settings.put(old)
+    await db.settings.put({ ...DEFAULT_SETTINGS })
     open()
-    const dinner = async () => within(await screen.findByRole('group', { name: 'Dinner' })).getAllByRole('combobox') as HTMLSelectElement[]
-    expect(await dinner()).toHaveLength(3) // hour, minute, AM or PM
-    expect((await dinner())[0].value).toBe('6')
-    expect(screen.getByRole('button', { name: /^12-hour/ }).getAttribute('aria-pressed')).toBe('true')
+    await screen.findByRole('heading', { name: 'Calories and protein' })
+    expect(screen.queryByLabelText('Calories')).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Show' }))
+    fireEvent.change(await screen.findByLabelText('Calories'), { target: { value: '2200' } })
+    await waitFor(async () => expect(await db.settings.get(1)).toMatchObject({ showNutrition: true, kcalTarget: 2200 }))
+  })
 
-    fireEvent.click(screen.getByRole('button', { name: /^24-hour/ }))
-    await waitFor(async () => expect((await db.settings.get(1))!.timeFormat).toBe('24h'))
-    await waitFor(async () => expect(await dinner()).toHaveLength(2)) // hour and minute only
-    const [hour, minute] = await dinner()
-    expect(hour.value).toBe('18')
-    expect(minute.value).toBe('30')
-    expect(hour.options).toHaveLength(24)
-
-    // picking in 24-hour form saves the same HH:MM as before
-    fireEvent.change(hour, { target: { value: '19' } })
-    await waitFor(async () => expect((await db.settings.get(1))!.mealTimes).toMatchObject({ dinner: '19:30', lunch: '12:30' }))
-
-    fireEvent.click(screen.getByRole('button', { name: /^12-hour/ }))
-    await waitFor(async () => expect((await dinner())[0].value).toBe('7'))
-    expect((await dinner())[2].value).toBe('PM')
+  it('turns the "haven\'t eaten" nudge on and off', async () => {
+    await seedIfEmpty()
+    await db.settings.put({ ...DEFAULT_SETTINGS })
+    open()
+    const off = await screen.findByRole('button', { name: 'Off' })
+    expect(off.getAttribute('aria-pressed')).toBe('true')
+    fireEvent.click(screen.getByRole('button', { name: 'After 5 hours' }))
+    await waitFor(async () => expect((await db.settings.get(1))!.eatNudgeHours).toBe(5))
   })
 
   describe('everyday meals: choosing kinds of food', () => {
