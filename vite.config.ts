@@ -24,9 +24,9 @@ export default defineConfig({
       },
       manifest: {
         id: './',
-        name: 'Gentle Stomach Meal Planner',
-        short_name: 'MealPlanner',
-        description: 'Pantry, recipes, weekly plan and nutrition for a sensitive stomach',
+        name: 'Day Planner',
+        short_name: 'Day Planner',
+        description: 'What to do now, what is next, and what to eat',
         theme_color: '#2a6f37',
         background_color: '#f4ede3',
         display: 'standalone',

@@ -8,7 +8,7 @@ import { MealPlannerDB } from '../db'
 import { todayIso } from '../lib/pantry'
 import { atTime } from './blocks'
 import { addBlock, completeBlock, deleteBlock, extendBlock, moveBlock, skipBlock } from './blockEdit'
-import { mealBlocksOn } from './mealBlocks'
+import { eatenBlocks } from './mealBlocks'
 import { useTimeline } from './useTimeline'
 
 const TODAY = '2026-12-21'
@@ -86,35 +86,14 @@ describe('the blocks table', () => {
   })
 })
 
-describe('meals on the timeline', () => {
-  const recipes = new Map([['r1', { title: 'Big-pot chili', estMinutes: 90 }]])
-
-  it('come from what you logged and the batch cooks you planned, with nothing stored', () => {
-    const blocks = mealBlocksOn(TODAY, {
-      recipes,
-      mealTimes: { breakfast: '08:00', lunch: '12:30', dinner: '18:30', snack: '15:30' },
-      logs: [
-        { id: 'l1', date: TODAY, at: new Date(at('12:40')).toISOString(), kind: 'plate', label: 'Cheese toastie', servingsEaten: 1, kcal: 400, protein: 15 },
-        { id: 'l2', date: TODAY, kind: 'plate', label: 'No time recorded', servingsEaten: 1, kcal: 1, protein: 1 },
-      ],
-      batches: [
-        { id: 'b1', recipeId: 'r1', portions: 6, coastDays: 3, status: 'planned', plannedFor: TODAY, remixPlan: [], createdOn: TODAY },
-        { id: 'b2', recipeId: 'r1', portions: 6, coastDays: 3, status: 'planned', remixPlan: [], createdOn: TODAY }, // "whenever": not on a day
-        { id: 'b3', recipeId: 'r1', portions: 6, coastDays: 3, status: 'cooked', plannedFor: TODAY, remixPlan: [], createdOn: TODAY },
-      ],
-    })
-    expect(blocks.map((b) => [b.title, b.kind, b.source, b.done ?? false])).toEqual([
-      ['Cheese toastie', 'meal', 'meal', true],
-      ['Cook Big-pot chili', 'meal', 'meal', false],
-    ])
-    expect(blocks[1]).toMatchObject({ start: at('18:30'), durationMin: 90, href: '/cook' })
-  })
-
-  it('only shows the ones on that day', () => {
-    const blocks = mealBlocksOn('2026-12-22', {
-      recipes, logs: [{ id: 'l1', date: TODAY, at: new Date(at('12:40')).toISOString(), servingsEaten: 1, kcal: 1, protein: 1 }], batches: [],
-    })
-    expect(blocks).toEqual([])
+describe('meals you ate', () => {
+  const logs = [
+    { id: 'l1', date: TODAY, at: new Date(at('12:40')).toISOString(), label: 'Cheese toastie', servingsEaten: 1, kcal: 400, protein: 15 },
+    { id: 'l2', date: TODAY, label: 'No time recorded', servingsEaten: 1, kcal: 1, protein: 1 },
+  ]
+  it('show on their day as done, with nothing stored', () => {
+    expect(eatenBlocks(TODAY, logs, new Map()).map((b) => [b.title, b.kind, b.source, b.done])).toEqual([['Cheese toastie', 'meal', 'meal', true]])
+    expect(eatenBlocks('2026-12-22', logs, new Map())).toEqual([])
   })
 })
 
@@ -146,8 +125,8 @@ describe('useTimeline', () => {
     expect(result.current!.now).toBeGreaterThan(start.getTime() + 60_000)
   })
 
-  it('has empty blocks on a day with nothing', async () => {
-    const { result } = renderHook(() => useTimeline('2031-01-01'))
+  it('has nothing on a day off with nothing planned', async () => {
+    const { result } = renderHook(() => useTimeline('2031-01-04')) // a Saturday
     await waitFor(() => expect(result.current).not.toBeNull())
     expect(result.current).toMatchObject({ blocks: [], current: undefined, next: undefined })
   })

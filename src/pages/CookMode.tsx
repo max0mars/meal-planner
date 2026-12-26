@@ -39,7 +39,7 @@ export default function CookMode() {
       <section>
         <h1>Already cooked</h1>
         <p className="lede">{recipe.title} is in the kitchen.</p>
-        <Link to="/now" className="btn-primary">
+        <Link to="/food" className="btn-primary">
           What can I eat?
         </Link>
       </section>
@@ -58,7 +58,7 @@ export default function CookMode() {
 
   const finish = async () => {
     await cookBatch(batch.id!, { ...row.recipe, servings: recipe.servings }, { fridge: split.fridge + split.tooMany, freezer: split.freezer }, k.byId)
-    navigate('/now')
+    navigate('/today')
   }
 
   return (

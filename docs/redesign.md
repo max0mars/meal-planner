@@ -8,6 +8,8 @@ This app is for people who find a weekly meal grid hard to keep up with: ADHD, e
 
 The old model was a 7-day × breakfast/lunch/dinner grid, a planner that filled slots, and grocery trips tied to times. It has been replaced. Nothing is ever "missed", and nothing piles up as overdue.
 
+> **Since then:** the app now opens on the day, not on food. The "Now" screen described here is Food → Eat now (`src/pages/Food.tsx`), and a usual week of meals was added on top of the portions ([usual-week](usual-week.md)). The rest still holds.
+
 ## Principles
 
 1. **One primary button per screen.** Defaults are preselected, so the fastest path is tapping the big button.

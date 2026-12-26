@@ -114,7 +114,7 @@ describe('setting up a batch and coasting on it', () => {
     expect(screen.getByText(/You already have 2 portions ready/)).toBeTruthy()
   })
 
-  it('shopping, then cooking: the batch goes in the fridge as portions, and Now offers them', async () => {
+  it('shopping, then cooking: the batch goes in the fridge as portions, and Food offers them', async () => {
     const dal = await recipe('base:lentil-dal')
     open(`/cook/batch?recipe=${dal.id}`)
     fireEvent.click(await screen.findByRole('button', { name: 'Today' }))
@@ -145,7 +145,8 @@ describe('setting up a batch and coasting on it', () => {
     expect(screen.getByText('Makes 5 portions')).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: 'Put it away' }))
 
-    expect(await screen.findByRole('heading', { name: 'Now' })).toBeTruthy()
+    expect(await screen.findByRole('heading', { name: /^Today/ })).toBeTruthy()
+    fireEvent.click(within(screen.getByRole('navigation', { name: 'Main' })).getByRole('link', { name: 'Food' }))
     const [portion] = await db.leftovers.toArray()
     expect(portion).toMatchObject({ recipeId: dal.id, name: 'Easy lentil dal', servingsLeft: 5, location: 'fridge', expiresOn: addDays(TODAY, 4) })
     expect((await db.batches.toArray())[0]).toMatchObject({ status: 'cooked', cookedOn: TODAY })

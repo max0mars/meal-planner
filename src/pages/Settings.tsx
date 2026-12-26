@@ -6,6 +6,8 @@ import { db, withDefaults, type ResolvedSettings } from '../db'
 import BackupPanel from '../components/BackupPanel'
 import AlertsPanel from '../components/AlertsPanel'
 import CalendarPanel from '../components/CalendarPanel'
+import DevicePanel from '../components/DevicePanel'
+import TimePanel from '../components/TimePanel'
 import SyncPanel from '../components/SyncPanel'
 import { CUISINE_REGIONS, cuisineRegion, normalizeRegions } from '../lib/cuisine'
 import { useSettings } from '../lib/useKitchenData'
@@ -102,14 +104,6 @@ export default function Settings() {
         <h1>Settings</h1>
       </header>
 
-      <Link to="/ingredients" className="setting-link">
-        <span>
-          <strong>Foods and sensitivities</strong>
-          <span className="hint">Mark what to limit or avoid, and add your own foods.</span>
-        </span>
-        <ChevronRight size={24} aria-hidden />
-      </Link>
-
       <Link to="/inbox" className="setting-link">
         <span>
           <strong>Inbox</strong>
@@ -134,6 +128,23 @@ export default function Settings() {
         <ChevronRight size={24} aria-hidden />
       </Link>
 
+      <TimePanel />
+      <AlertsPanel />
+      <DevicePanel />
+      <SyncPanel />
+      <CalendarPanel />
+
+      <div className="block-head">
+        <h2>Food</h2>
+      </div>
+      <Link to="/ingredients" className="setting-link">
+        <span>
+          <strong>Foods and sensitivities</strong>
+          <span className="hint">Mark what to limit or avoid, and add your own foods.</span>
+        </span>
+        <ChevronRight size={24} aria-hidden />
+      </Link>
+
       <div className="block-head">
         <h2>How you eat</h2>
         <p>Used to count how many days of food you have ready, and how big a batch cook to make.</p>
@@ -153,7 +164,7 @@ export default function Settings() {
 
       <div className="block-head">
         <h2>Nudge when I haven&apos;t eaten</h2>
-        <p>Only inside the app: Now puts the easiest option first and says how long it has been.</p>
+        <p>Only inside the app: Food puts the easiest option first and says how long it has been.</p>
       </div>
       <div className="filters" role="group" aria-label="Nudge when I haven't eaten">
         {NUDGE_HOURS.map((h) => (
@@ -165,7 +176,7 @@ export default function Settings() {
 
       <div className="block-head">
         <h2>Calories and protein</h2>
-        <p>Off unless you want them. When on, Now shows what you have eaten today against these.</p>
+        <p>Off unless you want them. When on, Food shows what you have eaten today against these.</p>
       </div>
       <div className="filters" role="group" aria-label="Show calories and protein">
         <button aria-pressed={!settings.showNutrition} className={!settings.showNutrition ? 'on' : ''} onClick={() => update({ showNutrition: false })}>
@@ -230,12 +241,6 @@ export default function Settings() {
           Clear all
         </button>
       )}
-
-      <SyncPanel />
-
-      <CalendarPanel />
-
-      <AlertsPanel />
 
       <BackupPanel />
     </section>

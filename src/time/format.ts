@@ -1,3 +1,6 @@
+import { addDays } from '../lib/expiry'
+import { todayIso } from '../lib/pantry'
+
 export type TimeFormat = '12h' | '24h'
 
 const MIN = 60_000
@@ -31,3 +34,7 @@ export function clockLabel(ms: number, format: TimeFormat = '12h'): string {
   if (format === '24h') return `${String(h).padStart(2, '0')}:${mm}`
   return `${h % 12 === 0 ? 12 : h % 12}:${mm} ${h < 12 ? 'AM' : 'PM'}`
 }
+
+/** "Today", "Tomorrow", or the weekday. */
+export const dayName = (date: string, today = todayIso()) =>
+  date === today ? 'Today' : date === addDays(today, 1) ? 'Tomorrow' : new Date(`${date}T12:00:00`).toLocaleDateString(undefined, { weekday: 'long' })

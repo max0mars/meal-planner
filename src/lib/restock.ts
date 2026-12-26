@@ -14,6 +14,7 @@ export const USE_FIRST_DAYS = 5
 export const MINI_RUN_DAYS = 3
 
 export const TIER_LABEL: Record<RestockTier, string> = {
+  week: 'This week’s meals',
   essentials: 'Zero-prep essentials',
   mini: '3-day mini-run',
   batch: 'Batch cook run',
@@ -40,6 +41,8 @@ export interface RestockInput {
   plates: Recipe[]
   /** Remixes you could make, for eating the portions you have in different ways. */
   remixes: Recipe[]
+  /** What the usual week needs cooking or making over the next days. Missing means there is no usual week. */
+  week?: CookSession[]
 }
 
 export interface RestockList {
@@ -112,7 +115,9 @@ export function buildRestock(tier: RestockTier, input: RestockInput): RestockLis
     return { tier, items: [], cupboard: [], covers: 'One big cook', unavailable: 'Plan a batch cook first, then its shopping list is made here.' }
   }
 
-  const sessions = tier === 'mini' ? miniRunSessions(input) : tier === 'batch' && input.batch ? batchSessions(input.batch, today) : []
+  if (tier === 'week' && !input.week) return { tier, items: [], cupboard: [], covers: 'The next 7 days', unavailable: 'Set up your usual week of meals first.' }
+
+  const sessions = tier === 'week' ? input.week! : tier === 'mini' ? miniRunSessions(input) : tier === 'batch' && input.batch ? batchSessions(input.batch, today) : []
   const list = buildShoppingList(sessions, withoutOptional(input.recipes), byId, pantry)
 
   const lines = new Map<string, ShopRunItem & { need: number; have: number }>()
@@ -166,7 +171,9 @@ export function buildRestock(tier: RestockTier, input: RestockInput): RestockLis
     })
 
   const covers =
-    tier === 'essentials'
+    tier === 'week'
+      ? 'The next 7 days, with your always-keep foods'
+      : tier === 'essentials'
       ? 'Grab-and-eat basics'
       : tier === 'mini'
         ? `About ${MINI_RUN_DAYS} days of easy food`
@@ -179,6 +186,7 @@ export function buildRestock(tier: RestockTier, input: RestockInput): RestockLis
  * a day and a half of food ready, otherwise the essentials.
  */
 export function recommendTier(input: RestockInput, lists: Partial<Record<RestockTier, RestockList>>): RestockTier {
+  if (input.week && (lists.week?.items.length ?? 0) > 0) return 'week'
   if (input.batch && (lists.batch?.items.length ?? 0) > 0) return 'batch'
   if (daysCovered(input.portions, input.portionsPerDay, input.today) < 1.5) return 'mini'
   return 'essentials'

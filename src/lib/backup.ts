@@ -15,9 +15,13 @@ const TABLES = [
   'blocks',
   'inbox',
   'routines',
+  'tasks',
+  'usualMeals',
+  'mealPlans',
+  'weekTemplates',
 ] as const
 /** Tables added after format 6. A backup without one means it was empty. */
-const OPTIONAL = new Set<string>(['blocks', 'inbox', 'routines'])
+const OPTIONAL = new Set<string>(['blocks', 'inbox', 'routines', 'tasks', 'usualMeals', 'mealPlans', 'weekTemplates'])
 /** Backups made before string ids (formats 1 to 5) used numeric ids and cannot be restored. */
 export const BACKUP_VERSION = 6
 

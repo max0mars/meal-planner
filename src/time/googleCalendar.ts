@@ -94,8 +94,8 @@ export function blockToEvent(b: TimeBlock, timeZone = Intl.DateTimeFormat().reso
   }
 }
 
-/** Only blocks you made that are an event or a task go to Google. Routines, meals, free time and calendar events do not. */
-export const isSyncable = (b: TimeBlock) => b.source === 'local' && (b.kind === 'event' || b.kind === 'task') && !b.routineId
+/** Only blocks you made that are an event or a task go to Google. Routines, meals, free time, calendar events and tasks whose time was worked out for you do not. */
+export const isSyncable = (b: TimeBlock) => b.source === 'local' && (b.kind === 'event' || b.kind === 'task') && !b.routineId && !b.auto
 
 // ---------- the cache of what Google last said ----------
 

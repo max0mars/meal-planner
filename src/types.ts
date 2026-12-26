@@ -1,4 +1,4 @@
-import type { BlockKind, WorkHours, WorkLocation } from './time/types'
+import type { BlockKind, DayHours, DayPart, WorkHours, WorkLocation } from './time/types'
 
 export type Sensitivity = 'safe' | 'light' | 'major'
 export type Unit = 'g' | 'ml' | 'tbsp' | 'tsp' | 'cup' | 'piece'
@@ -192,6 +192,8 @@ export interface Batch {
   coastDays: number
   /** The day you mean to cook it. Missing means "whenever I have the energy", which is never late. */
   plannedFor?: string
+  /** The part of that day to cook in; its time is worked out. Missing means the afternoon. */
+  part?: DayPart
   status: 'planned' | 'cooked' | 'dropped'
   /** Remixes (recipe ids) for the days after the first, in order. */
   remixPlan: string[]
@@ -208,7 +210,40 @@ export interface Staple {
   unit: Unit
 }
 
-export type RestockTier = 'essentials' | 'mini' | 'batch'
+/** What a planned meal is. */
+export type MealChoice =
+  /** A portion of the weekly batch cook: as it is, or the nth quick way of eating it. Changes with the batch. */
+  | { kind: 'batch'; remix?: number }
+  | { kind: 'recipe'; recipeId: string }
+  /** Anything in words: takeout, a frozen pizza. */
+  | { kind: 'text'; text: string }
+  /** Decide on the day. */
+  | { kind: 'flexible' }
+
+/** One meal of the usual week, which repeats. The id is `weekday:slot`, weekday 0 being Sunday. */
+export interface UsualMeal {
+  id: string
+  choice: MealChoice
+  backups: MealChoice[]
+  /** The day it last asked whether to change this meal for good. */
+  askedOn?: string
+  updatedAt?: number
+}
+
+/** What is different about one meal on one day: a swap, or that it was eaten or skipped. The id is `date:slot`. */
+export interface MealPlan {
+  id: string
+  date: string
+  slot: MealSlot
+  choice?: MealChoice
+  status?: 'eaten' | 'skipped'
+  logId?: string
+  /** "In a bit": the reminder waits until then (ms). */
+  snoozedUntil?: number
+  updatedAt?: number
+}
+
+export type RestockTier = 'week' | 'essentials' | 'mini' | 'batch'
 
 export interface ShopRunItem {
   ingredientId: string
@@ -240,6 +275,10 @@ export interface ShopRun {
 export interface AlertSettings {
   /** Minutes before something starts or ends to warn, such as [10, 2]. Empty means no warnings. */
   leadMin: number[]
+  /** Read important reminders out loud. Missing means yes. */
+  voice?: boolean
+  /** Minutes between repeats of an important reminder until you tap it. 0 is never. Missing means 3. */
+  repeatMin?: number
   /** A soft chime with each warning. */
   sound: boolean
   /** No warnings between these times (HH:MM). May cross midnight. */
@@ -289,8 +328,21 @@ export interface Settings {
   workHours?: WorkHours
   /** Where you work on a particular day (YYYY-MM-DD), when it is not the usual place for that weekday. */
   workLocations?: Record<string, WorkLocation>
-  /** From this time of day, Now offers to plan tomorrow (HH:MM). Missing means 19:00. */
+  /** From this time of day, Today offers a look at tomorrow (HH:MM). Missing means 21:00. */
   planPromptTime?: string
+  /** When the parts of the day begin. Missing means the defaults in time/schedule.ts. */
+  dayHours?: DayHours
+  /** Minutes to get to work, so its reminder comes that much earlier. Not used on remote days. */
+  commuteMin?: number
+  /** The weekly plan prompt: a weekday (0 is Sunday) and a time. Missing means Sunday at 18:00. */
+  weekPrompt?: { day: number; time: string }
+  /** The last day whose night-before check was done, and the last week (its Monday) that was planned. */
+  checkedDay?: string
+  plannedWeek?: string
+  /** After this many minutes with nothing started, ask what you are doing. 0 is off. Missing means 45. */
+  idleCheckMin?: number
+  /** The cook that repeats every week. Missing means none. */
+  weeklyBatch?: { recipeId: string; day: number; part: DayPart }
   /** Days (YYYY-MM-DD) whose planning prompt you dismissed, so it is not shown again for them. */
   planPromptDismissed?: string[]
   /** Tasks that did not fit one day and were put off to another, to appear in that day's plan. */

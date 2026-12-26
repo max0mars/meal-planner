@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { Apple, ChefHat, Settings as SettingsIcon, Snowflake, Utensils } from 'lucide-react'
+import { Apple, ChefHat, Snowflake, Utensils } from 'lucide-react'
 import Sheet, { UndoNote } from '../components/Sheet'
 import { db } from '../db'
 import { backTo } from '../lib/backTo'
@@ -10,14 +10,12 @@ import { coverageLabel, daysCovered, eatFirst, portionName, portionStatus, porti
 import { effectiveSensitivity } from '../lib/sensitivity'
 import { makeablePlates, nowCards, rescueIdeas, suggestBases, type NowCard } from '../lib/suggest'
 import { useKitchen, type Eatable, type KitchenState } from '../lib/useKitchen'
-import NowNextCard from '../time/NowNextCard'
-import PlanPrompt from '../time/PlanPrompt'
 import type { Leftover, Staple } from '../types'
 
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`
 
 /** What's the easiest thing to eat right now? Up to three answers, and gentle prompts when something needs you. */
-export default function Now() {
+export default function Food() {
   const k = useKitchen()
   const [note, setNote] = useState<{ text: string; undo?: () => Promise<unknown> } | null>(null)
   const [more, setMore] = useState(false)
@@ -93,7 +91,7 @@ export default function Now() {
     return (
       <li key={`r${r.id}`} className="eat-card">
         <span className="eat-kind">{remix ? `Remix of ${name(c.portion)}` : 'No cooking'}</span>
-        <Link to={`/recipes/${r.id}`} state={backTo('/now', 'Now')} className="eat-title">
+        <Link to={`/recipes/${r.id}`} state={backTo('/food', 'Food')} className="eat-title">
           {r.title}
         </Link>
         <span className="r-nums">
@@ -113,12 +111,7 @@ export default function Now() {
   return (
     <section>
       <header className="page-head now-head">
-        <div className="now-title">
-          <h1>Now</h1>
-          <Link to="/settings" className="icon-btn" aria-label="Settings">
-            <SettingsIcon size={24} aria-hidden />
-          </Link>
-        </div>
+        <h1>What can I eat?</h1>
         <p className="summary now-meter">
           {coverageLabel(days)}
           <span className="meter" aria-hidden>
@@ -133,9 +126,6 @@ export default function Now() {
           </p>
         )}
       </header>
-
-      <NowNextCard />
-      <PlanPrompt />
 
       {note && (
         <UndoNote
@@ -349,7 +339,7 @@ function SomethingElse({
             {ideas.map(({ recipe, match, nothingToBuy }) => (
               <li key={recipe.id}>
                 <span>
-                  <Link to={`/recipes/${recipe.id}`} state={backTo('/now', 'Now')}>
+                  <Link to={`/recipes/${recipe.id}`} state={backTo('/food', 'Food')}>
                     <strong>{recipe.title}</strong>
                   </Link>
                   <span className="r-nums">

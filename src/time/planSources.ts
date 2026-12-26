@@ -1,17 +1,22 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db } from '../db'
 import { planInbox } from './inbox'
-import { routineBlockId, routinesDueOn } from './routines'
-import type { Flexible } from './planDay'
-import type { TimeBlock } from './types'
+import { isPlaced, routineBlockId, routinesDueOn } from './routines'
+import type { BlockKind, TimeBlock } from './types'
+
+export interface Flexible {
+  title: string
+  durationMin: number
+  kind: BlockKind
+  routineId?: string
+  inboxId?: string
+}
 
 /** A list of things the plan can offer to add: what you did lately, and later your inbox. */
 export interface PlanSource {
   id: string
   label: string
   items: (Flexible & { key: string })[]
-  /** Called when one of its items is put on the plan. */
-  onPlanned?: (key: string) => void | Promise<void>
 }
 
 export const normalTitle = (title: string) => title.trim().toLowerCase().replace(/\s+/g, ' ')
@@ -41,7 +46,7 @@ export function usePlanSources(date: string): PlanSource[] | null {
   }
   const have = new Set(recent.map((b) => b.id))
   const dueRoutines = routinesDueOn(date, routines)
-    .filter((r) => !r.time && !have.has(routineBlockId(r.id, date)))
+    .filter((r) => !isPlaced(r) && !have.has(routineBlockId(r.id, date)))
     .map((r) => ({ key: `routine:${r.id}`, title: r.title, durationMin: r.durationMin, kind: r.kind, routineId: r.id }))
   const fromInbox = planInbox(inbox).map((i) => ({ key: `inbox:${i.id}`, title: i.text, durationMin: 30, kind: 'task' as const, inboxId: i.id }))
 

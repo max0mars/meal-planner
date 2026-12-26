@@ -1,22 +1,18 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db, withDefaults } from '../db'
+import { addDays } from '../lib/expiry'
 import { todayIso } from '../lib/pantry'
-import { blocksOnDay, currentBlock, dayBounds, nextBlock, sortBlocks } from './blocks'
+import { dayBounds } from './blocks'
+import { buildDays, type Day, type DayData } from './buildDay'
 import { useCalendar } from './calendarStore'
-import { mergeCalendar } from './googleCalendar'
-import { mealBlocksOn } from './mealBlocks'
-import type { TimeBlock } from './types'
 
-export interface Timeline {
-  /** Everything on the day, earliest first: your blocks and the derived meals. */
-  blocks: TimeBlock[]
-  current?: TimeBlock
-  next?: TimeBlock
+export interface Timeline extends Day {
   /** The moment this was worked out for. It moves on every minute. */
   now: number
   /** The calendar could not be reached, so its events may be out of date. */
   stale: boolean
+  data: DayData
 }
 
 /** The current time, refreshed at the start of every minute so countdowns stay right without a reload. */
@@ -40,31 +36,51 @@ export function useNow(): number {
   return now
 }
 
-/** The day's blocks, with what is happening now and what is next. Null until loaded. */
-export function useTimeline(isoDate: string = todayIso()): Timeline | null {
-  const tick = useNow()
+/** Everything days are worked out from, live. Blocks and logs reach back far enough to catch what was left unfinished. */
+export function useDayData(from: string, to: string): { data: DayData; loadedAt: number; stale: boolean } | null {
   const calendar = useCalendar()
-  const data = useLiveQuery(async () => {
-    const { start, end } = dayBounds(isoDate)
-    const [stored, logs, batches, recipes, settings] = await Promise.all([
-      // a block can begin the day before and run into this one, so look back a day
-      db.blocks.where('start').between(start - 86_400_000, end, true, false).toArray(),
-      db.mealLogs.where('date').between(isoDate, isoDate + '\uffff').toArray(),
-      db.batches.where('status').equals('planned').toArray(),
+  const live = useLiveQuery(async () => {
+    const back = addDays(from, -21)
+    const [blocks, tasks, routines, history, usual, plans, portions, batches, recipes, logs, settings] = await Promise.all([
+      db.blocks.where('start').between(dayBounds(back).start, dayBounds(to).end, true, false).toArray(),
+      db.tasks.toArray(),
+      db.routines.toArray(),
+      db.blocks.orderBy('start').reverse().limit(300).toArray(),
+      db.usualMeals.toArray(),
+      db.mealPlans.where('date').between(back, to, true, true).toArray(),
+      db.leftovers.toArray(),
+      db.batches.toArray(),
       db.recipes.toArray(),
+      db.mealLogs.where('date').between(back, to, true, true).toArray(),
       db.settings.get('settings'),
     ])
-    return { stored, logs, batches, recipes, settings, loadedAt: Date.now() }
-  }, [isoDate])
-
+    return { blocks, tasks, routines, history, usual, plans, portions, batches, recipes, logs, settings: withDefaults(settings), loadedAt: Date.now() }
+  }, [from, to])
   return useMemo(() => {
-    if (!data) return null
+    if (!live) return null
+    const { loadedAt, ...rest } = live
+    return { data: { ...rest, calendar: calendar.blocks }, loadedAt, stale: calendar.stale }
+  }, [live, calendar])
+}
+
+/** Several days at once, for the week. Null until loaded. */
+export function useDays(dates: string[]): { days: Day[]; data: DayData; now: number; stale: boolean } | null {
+  const tick = useNow()
+  const today = todayIso(new Date(tick))
+  const key = dates.join()
+  const list = useMemo(() => key.split(','), [key])
+  const first = list[0] < today ? list[0] : today
+  const got = useDayData(first, list[list.length - 1] > today ? list[list.length - 1] : today)
+  return useMemo(() => {
+    if (!got) return null
     // a block you add this second starts now: never read the time as older than the data it came with
-    const now = Math.max(tick, data.loadedAt)
-    const recipes = new Map(data.recipes.map((r) => [r.id, r]))
-    const meals = mealBlocksOn(isoDate, { logs: data.logs, batches: data.batches, recipes, mealTimes: withDefaults(data.settings).mealTimes })
-    const blocks = sortBlocks([...mergeCalendar(blocksOnDay(data.stored, isoDate), blocksOnDay(calendar.blocks, isoDate)), ...meals])
-    const current = currentBlock(blocks, now)
-    return { blocks, current, next: nextBlock(blocks, now, current), now, stale: calendar.stale }
-  }, [data, isoDate, tick, calendar])
+    const now = Math.max(tick, got.loadedAt)
+    return { days: buildDays(list, got.data, now), data: got.data, now, stale: got.stale }
+  }, [got, tick, list])
+}
+
+/** One day, with what is happening now and what is next. Null until loaded. */
+export function useTimeline(isoDate: string = todayIso()): Timeline | null {
+  const got = useDays([isoDate])
+  return useMemo(() => got && { ...got.days[0], now: got.now, stale: got.stale, data: got.data }, [got])
 }

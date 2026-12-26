@@ -1,9 +1,8 @@
-import { useLiveQuery } from 'dexie-react-hooks'
-import { db } from '../db'
-import { DEFAULT_BUFFER_MIN } from './planDay'
 import type { TimeBlock } from './types'
 import { MINUTE } from './blocks'
 
+/** Minutes left between things until your own habit is known. */
+export const DEFAULT_BUFFER_MIN = 10
 /** Samples needed before the real figure replaces your own estimate. */
 export const MIN_SAMPLES = 3
 /** The most recent real durations that count; older ones are left out so habits can change. */
@@ -63,12 +62,6 @@ export function transitionEstimate(blocks: Timed[], fallback = DEFAULT_BUFFER_MI
   }
   if (gaps.length < 5) return fallback
   return Math.min(30, Math.max(5, Math.round(median(gaps) / 5) * 5))
-}
-
-/** The buffer to leave between planned things: what you usually need, or the default. */
-export function useTransitionBuffer(): number {
-  const blocks = useLiveQuery(() => db.blocks.orderBy('start').reverse().limit(300).toArray(), [])
-  return blocks ? transitionEstimate(blocks) : DEFAULT_BUFFER_MIN
 }
 
 /** Estimate versus real time per title, for the insights page. Only titles with at least one real time. */

@@ -1,9 +1,6 @@
-import { useEffect } from 'react'
-import { db } from '../db'
 import { daysBetween } from '../lib/expiry'
 import { newId } from '../lib/ids'
 import { atTime } from './blocks'
-import type { Edit } from './blockEdit'
 import type { Routine, TimeBlock } from './types'
 
 const weekdayOf = (isoDate: string) => new Date(`${isoDate}T12:00:00Z`).getUTCDay()
@@ -34,46 +31,10 @@ export const routineBlock = (r: Routine, isoDate: string, time = r.time!): TimeB
   durationMin: r.durationMin,
   routineId: r.id,
   source: 'local',
+  ...(r.important ? { important: true } : {}),
 })
 
-/**
- * Makes the day's blocks for routines that have a set time. Safe to run any number of times: a block that exists (even
- * one you skipped) is never made again. Routines with no set time are not made here; the plan offers them.
- */
-export async function materialiseRoutines(isoDate: string): Promise<number> {
-  return db.transaction('rw', db.routines, db.blocks, async () => {
-    const due = routinesDueOn(isoDate, await db.routines.toArray()).filter((r) => r.time)
-    let made = 0
-    for (const r of due) {
-      const block = routineBlock(r, isoDate)
-      if (await db.blocks.get(block.id)) continue
-      await db.blocks.add(block)
-      made++
-    }
-    return made
-  })
-}
-
-/** Makes the day's routine blocks once when a screen opens on that day. */
-export function useMaterialiseRoutines(isoDate: string) {
-  useEffect(() => {
-    materialiseRoutines(isoDate).catch(() => undefined)
-  }, [isoDate])
-}
-
-/** Skips a routine for one day without touching its schedule: the day's block stays, marked skipped. */
-export async function skipRoutineToday(routine: Routine, isoDate: string): Promise<Edit> {
-  const id = routineBlockId(routine.id, isoDate)
-  const before = await db.blocks.get(id)
-  if (before) await db.blocks.update(id, { skipped: true, done: false })
-  else await db.blocks.add({ ...routineBlock(routine, isoDate, routine.time ?? '12:00'), skipped: true })
-  return {
-    id,
-    undo: async () => {
-      if (before) await db.blocks.put(before)
-      else await db.blocks.delete(id)
-    },
-  }
-}
+/** A routine with neither a time nor a part of the day waits to be picked. The others show on their days by themselves. */
+export const isPlaced = (r: Routine) => !!r.time || !!r.part
 
 export const newRoutine = (anchor: string): Routine => ({ id: newId(), title: '', durationMin: 15, kind: 'routine', anchor, active: true })

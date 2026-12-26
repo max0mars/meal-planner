@@ -5,6 +5,7 @@ import '@fontsource-variable/schibsted-grotesk'
 import './index.css'
 import App from './App.tsx'
 import { seedIfEmpty } from './lib/seed'
+import { moveCarryOver } from './time/taskEdit'
 import { seedBases } from './lib/seedBases'
 import { seedBaselineRecipes } from './lib/seedRecipes'
 
@@ -12,6 +13,7 @@ import { seedBaselineRecipes } from './lib/seedRecipes'
 seedIfEmpty()
   .then(() => seedBaselineRecipes())
   .then(() => seedBases())
+  .then(() => moveCarryOver())
   .finally(() => {
     createRoot(document.getElementById('root')!).render(
       <StrictMode>

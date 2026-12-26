@@ -1,11 +1,13 @@
 # ~/.config/labwc/autostart   (Raspberry Pi OS Bookworm or later, labwc compositor)
 # Replace the address with where your app is hosted, ending in /#/display
 
-# keep the screen on and hide the pointer
-wlr-randr --output HDMI-A-1 --on &
-# start the app full screen. The autoplay flag lets the chime play with nobody touching the screen.
+# Keep the screen on. For a screen on its side (portrait) use 90 or 270, whichever is the right way up.
+# `wlr-randr` with nothing after it lists the outputs, if yours is not called HDMI-A-1.
+wlr-randr --output HDMI-A-1 --on --transform 90 &
+# start the app full screen. The autoplay flag lets the chime play with nobody touching the screen,
+# and the speech flag lets it read reminders out loud (needs: sudo apt install speech-dispatcher espeak-ng).
 chromium-browser --kiosk --noerrdialogs --disable-infobars --no-first-run \
-  --autoplay-policy=no-user-gesture-required \
+  --autoplay-policy=no-user-gesture-required --enable-speech-dispatcher \
   --disable-session-crashed-bubble --check-for-update-interval=31536000 \
   "https://YOUR-APP-ADDRESS/#/display" &
 
@@ -14,7 +16,7 @@ chromium-browser --kiosk --noerrdialogs --disable-infobars --no-first-run \
 # Description=Restart the kiosk browser if it is not running
 # [Service]
 # Type=oneshot
-# ExecStart=/bin/sh -c 'pgrep -x chromium || (cd ~ && nohup chromium-browser --kiosk --autoplay-policy=no-user-gesture-required "https://YOUR-APP-ADDRESS/#/display" >/dev/null 2>&1 &)'
+# ExecStart=/bin/sh -c 'pgrep -x chromium || (cd ~ && nohup chromium-browser --kiosk --autoplay-policy=no-user-gesture-required --enable-speech-dispatcher "https://YOUR-APP-ADDRESS/#/display" >/dev/null 2>&1 &)'
 #
 # ~/.config/systemd/user/kiosk-watch.timer
 # [Timer]

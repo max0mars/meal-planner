@@ -2,6 +2,10 @@ import type { TimeBlock } from './types'
 
 export const MINUTE = 60_000
 
+const STEP = 5 * MINUTE
+/** Rounds up to the next five minutes, so plans start at 9:05 and not 9:03. */
+export const ceilToStep = (ms: number) => Math.ceil(ms / STEP) * STEP
+
 export const endOf = (b: Pick<TimeBlock, 'start' | 'durationMin'>) => b.start + b.durationMin * MINUTE
 
 /** Earliest first; blocks that start together, the shorter first, then by id so the order is always the same. */
@@ -10,7 +14,7 @@ export function sortBlocks<T extends Pick<TimeBlock, 'start' | 'durationMin' | '
 }
 
 /** Done, skipped, all-day and free-time blocks are not something to do right now. */
-const live = (b: TimeBlock) => !b.done && !b.skipped && !b.allDay && b.kind !== 'free'
+const live = (b: TimeBlock) => !b.done && !b.skipped && !b.allDay && (b.kind !== 'free' || b.actualStart != null)
 
 /** True when two blocks share any time. Back to back (one ends as the next begins) is not an overlap. */
 export function overlaps(a: Pick<TimeBlock, 'start' | 'durationMin'>, b: Pick<TimeBlock, 'start' | 'durationMin'>): boolean {
@@ -23,7 +27,7 @@ export function overlaps(a: Pick<TimeBlock, 'start' | 'durationMin'>, b: Pick<Ti
  * that began last.
  */
 export function currentBlock(blocks: TimeBlock[], now: number): TimeBlock | undefined {
-  const fits = blocks.filter((b) => live(b) && b.start <= now && (now < endOf(b) || b.actualStart != null))
+  const fits = blocks.filter((b) => live(b) && b.start <= now && (now < endOf(b) || (b.actualStart != null && b.kind !== 'free')))
   return sortBlocks(fits).at(-1)
 }
 
@@ -61,4 +65,10 @@ export function atTime(isoDate: string, hhmm: string): number {
   const [y, m, d] = isoDate.split('-').map(Number)
   const [h, min] = hhmm.split(':').map(Number)
   return new Date(y, m - 1, d, h, min).getTime()
+}
+
+/** The local HH:MM of a moment. */
+export const hhmm = (ms: number) => {
+  const d = new Date(ms)
+  return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`
 }

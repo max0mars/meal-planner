@@ -2,18 +2,20 @@ import Dexie, { type EntityTable } from 'dexie'
 import dexieCloud from 'dexie-cloud-addon'
 import { DEFAULT_REGIONS, normalizeRegions } from './lib/cuisine'
 import { newId } from './lib/ids'
-import type { InboxItem, Routine, TimeBlock } from './time/types'
+import type { Ack, InboxItem, LooseTask, Routine, TimeBlock, WeekTemplate } from './time/types'
 import type {
   Batch,
   Ingredient,
   Leftover,
   MealLog,
+  MealPlan,
   PantryItem,
   Recipe,
   Settings,
   ShopRun,
   Staple,
   TagSensitivity,
+  UsualMeal,
 } from './types'
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -55,7 +57,7 @@ export function withDefaults(stored?: Settings | null): ResolvedSettings {
 }
 
 /** Tables whose rows get an `updatedAt` stamp, and whose `id` is filled in when a row is added without one. */
-export const SYNCED_TABLES = ['ingredients', 'pantryItems', 'recipes', 'leftovers', 'mealLogs', 'batches', 'shopRuns', 'staples', 'tagSensitivities', 'settings', 'blocks', 'inbox', 'routines'] as const
+export const SYNCED_TABLES = ['ingredients', 'pantryItems', 'recipes', 'leftovers', 'mealLogs', 'batches', 'shopRuns', 'staples', 'tagSensitivities', 'settings', 'blocks', 'inbox', 'routines', 'tasks', 'acks', 'usualMeals', 'mealPlans', 'weekTemplates'] as const
 
 /** The app's database. The name changed when ids became strings: Dexie cannot change a primary key in an upgrade, so this is a fresh database. */
 export const DB_NAME = 'meal-planner-2'
@@ -76,6 +78,11 @@ export class MealPlannerDB extends Dexie {
   blocks!: EntityTable<TimeBlock, 'id'>
   inbox!: EntityTable<InboxItem, 'id'>
   routines!: EntityTable<Routine, 'id'>
+  tasks!: EntityTable<LooseTask, 'id'>
+  acks!: EntityTable<Ack, 'id'>
+  usualMeals!: EntityTable<UsualMeal, 'id'>
+  mealPlans!: EntityTable<MealPlan, 'id'>
+  weekTemplates!: EntityTable<WeekTemplate, 'id'>
 
   /** `cloud` turns on sync with Dexie Cloud (see src/lib/cloud.ts). Only the app's own database uses it. */
   constructor(name = DB_NAME, opts: { cloud?: string } = {}) {
@@ -96,6 +103,8 @@ export class MealPlannerDB extends Dexie {
     this.version(2).stores({ blocks: 'id, start, updatedAt' })
     // v3: the capture inbox and routines
     this.version(3).stores({ inbox: 'id, status, createdAt, updatedAt', routines: 'id, active, updatedAt' })
+    // v4: loose tasks (their times are worked out, never stored), reminders tapped away, and the usual week of meals
+    this.version(4).stores({ tasks: 'id, date, status, updatedAt', acks: 'id, at', usualMeals: 'id', mealPlans: 'id, date', weekTemplates: 'id' })
     for (const name of SYNCED_TABLES) {
       const table = this.table(name)
       table.hook('creating', (key, obj: { id?: string; updatedAt?: number }) => {

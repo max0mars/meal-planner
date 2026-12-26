@@ -5,7 +5,10 @@ import { Plus, Trash2 } from 'lucide-react'
 import { db } from '../db'
 import { todayIso } from '../lib/pantry'
 import { newRoutine } from '../time/routines'
-import type { Routine } from '../time/types'
+import TimeStepper from '../components/TimeStepper'
+import { useSettings } from '../lib/useKitchenData'
+import { PART_LABEL } from '../time/schedule'
+import { DAY_PARTS, type Routine } from '../time/types'
 
 const WEEK = [
   { d: 1, label: 'Mon' }, { d: 2, label: 'Tue' }, { d: 3, label: 'Wed' }, { d: 4, label: 'Thu' }, { d: 5, label: 'Fri' }, { d: 6, label: 'Sat' }, { d: 0, label: 'Sun' },
@@ -14,7 +17,7 @@ const DURATIONS = [5, 10, 15, 30, 45, 60]
 
 const describe = (r: Routine) => {
   const when = r.everyNDays ? `Every ${r.everyNDays === 1 ? 'day' : `${r.everyNDays} days`}` : r.days?.length ? WEEK.filter((w) => r.days!.includes(w.d)).map((w) => w.label).join(', ') : 'Every day'
-  return `${when} · ${r.time ?? 'no set time'} · ${r.durationMin} min`
+  return `${when} · ${r.time ?? (r.part ? PART_LABEL[r.part].toLowerCase() : 'no set time')} · ${r.durationMin} min`
 }
 
 /** The things that repeat. Each makes its block on the day it is due, once. */
@@ -67,6 +70,7 @@ function RoutineForm({ routine, onDone }: { routine: Routine; onDone: () => void
   const id = useId()
   const [r, setR] = useState(routine)
   const [mode, setMode] = useState<'days' | 'every'>(routine.everyNDays ? 'every' : 'days')
+  const settings = useSettings()
   const isNew = routine.title === ''
   const valid = r.title.trim() !== '' && (mode === 'days' || (r.everyNDays ?? 0) >= 1)
   const save = async () => {
@@ -117,8 +121,24 @@ function RoutineForm({ routine, onDone }: { routine: Routine; onDone: () => void
         )}
       </div>
       <div className="field">
-        <label htmlFor={`${id}-time`}>At what time? (leave empty for no set time)</label>
-        <input id={`${id}-time`} className="input" type="time" value={r.time ?? ''} onChange={(e) => setR({ ...r, time: e.target.value || undefined })} />
+        <span className="legend">When?</span>
+        <div className="filters" role="group" aria-label="Part of the day">
+          {DAY_PARTS.map((p) => (
+            <button key={p} type="button" className={!r.time && r.part === p ? 'on' : ''} aria-pressed={!r.time && r.part === p} onClick={() => setR({ ...r, part: p, time: undefined })}>
+              {PART_LABEL[p]}
+            </button>
+          ))}
+          <button type="button" className={r.time ? 'on' : ''} aria-pressed={!!r.time} onClick={() => setR({ ...r, time: r.time ?? '09:00', part: undefined })}>
+            Exact time
+          </button>
+          <button type="button" className={!r.time && !r.part ? 'on' : ''} aria-pressed={!r.time && !r.part} onClick={() => setR({ ...r, time: undefined, part: undefined })}>
+            Offer it when I add things
+          </button>
+        </div>
+        {r.time && <TimeStepper label="At what time" value={r.time} onChange={(time) => setR({ ...r, time })} format={settings?.timeFormat ?? '12h'} />}
+        <label className="check">
+          <input type="checkbox" checked={!!r.important} onChange={(e) => setR({ ...r, important: e.target.checked || undefined })} /> Don&apos;t let me forget
+        </label>
       </div>
       <div className="field">
         <span className="legend">How long?</span>

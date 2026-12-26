@@ -7,8 +7,9 @@ import { aisleLabel, formatBuy } from '../lib/shopping'
 import { restockInput, useKitchen, type KitchenState } from '../lib/useKitchen'
 import type { RestockTier, ShopRun } from '../types'
 
-const TIERS: RestockTier[] = ['essentials', 'mini', 'batch']
+const TIERS: RestockTier[] = ['week', 'essentials', 'mini', 'batch']
 const TIER_BLURB: Record<RestockTier, string> = {
+  week: 'What your usual meals need for the next 7 days, minus what you have.',
   essentials: 'Your always-keep foods that are running low. Quick in and out.',
   mini: 'Enough easy food for a few days: plates, and the extras for remixing what you have.',
   batch: 'Everything for your planned batch cook and its remixes.',
@@ -68,8 +69,8 @@ function Tiers({ k, onStart }: { k: KitchenState; onStart: () => void }) {
               {list.unavailable ? (
                 <span className="tier-meta">
                   {list.unavailable}{' '}
-                  <Link to="/cook/batch" className="source-link">
-                    Plan one
+                  <Link to={t === 'week' ? '/meals' : '/cook/batch'} className="source-link">
+                    {t === 'week' ? 'Set it up' : 'Plan one'}
                   </Link>
                 </span>
               ) : (
@@ -91,7 +92,7 @@ function Tiers({ k, onStart }: { k: KitchenState; onStart: () => void }) {
                         setError(`Could not make the list: ${e instanceof Error ? e.message : String(e)}`)
                       }
                     }}
-                    aria-label={`Make the ${TIER_LABEL[t].toLowerCase()} list`}
+                    aria-label={t === 'week' ? 'Make this week’s list' : `Make the ${TIER_LABEL[t].toLowerCase()} list`}
                   >
                     Make this list
                   </button>

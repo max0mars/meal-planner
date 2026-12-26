@@ -4,7 +4,7 @@ import type { TimeBlock } from './types'
 import { blockChanged, blockDeleted } from './writeBack'
 
 /** Everything you can set on a new block. */
-export type NewBlock = Pick<TimeBlock, 'title' | 'start' | 'durationMin'> & Partial<Pick<TimeBlock, 'kind' | 'location' | 'routineId' | 'source' | 'externalId' | 'actualStart'>>
+export type NewBlock = Pick<TimeBlock, 'title' | 'start' | 'durationMin'> & Partial<Pick<TimeBlock, 'kind' | 'location' | 'routineId' | 'source' | 'externalId' | 'actualStart' | 'auto' | 'okAtWork' | 'important' | 'prepMin' | 'part'>>
 
 /** A change that can be taken back. `undo` puts the block exactly as it was. */
 export interface Edit {

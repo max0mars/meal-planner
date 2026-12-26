@@ -47,7 +47,7 @@ async function waitingChili() {
 describe('a batch that did not get cooked', () => {
   it('waits without fuss: "Later" just clears the date', async () => {
     const id = await waitingChili()
-    open('/now')
+    open('/food')
     const prompt = await screen.findByRole('group', { name: 'Big-pot chili is still waiting' })
     expect(within(prompt).getByText(/No problem/)).toBeTruthy()
     fireEvent.click(within(prompt).getByRole('button', { name: 'Later' }))
@@ -63,7 +63,7 @@ describe('a batch that did not get cooked', () => {
 
   it('"Cook today" moves it to today', async () => {
     const id = await waitingChili()
-    open('/now')
+    open('/food')
     fireEvent.click(within(await screen.findByRole('group', { name: 'Big-pot chili is still waiting' })).getByRole('button', { name: 'Cook today' }))
     await waitFor(() => expect(screen.queryByRole('group', { name: /still waiting/ })).toBeNull())
     expect((await db.batches.get(id))?.plannedFor).toBe(TODAY)
@@ -77,7 +77,7 @@ describe('a batch that did not get cooked', () => {
     await stock('Eggs', 6, 'piece')
     await stock('Whole wheat bread', 8, 'piece')
     await stock('Butter', 250)
-    open('/now')
+    open('/food')
     fireEvent.click(within(await screen.findByRole('group', { name: 'Big-pot chili is still waiting' })).getByRole('button', { name: 'Not happening' }))
 
     const sheet = await screen.findByRole('dialog', { name: 'Something else' })

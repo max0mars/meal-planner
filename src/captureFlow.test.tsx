@@ -9,7 +9,6 @@ import { addDays } from './lib/expiry'
 import { exportBackup, parseBackup, restoreBackup } from './lib/backup'
 import { todayIso } from './lib/pantry'
 import { seedIfEmpty } from './lib/seed'
-import { routineBlockId } from './time/routines'
 
 const TODAY = todayIso()
 const TOMORROW = addDays(TODAY, 1)
@@ -24,8 +23,8 @@ beforeAll(async () => {
   await seedIfEmpty()
 })
 beforeEach(async () => {
-  await Promise.all([db.blocks.clear(), db.inbox.clear(), db.routines.clear()])
-  await db.settings.put({ ...DEFAULT_SETTINGS, onboarded: true, planPromptDismissed: [TODAY, TOMORROW] })
+  await Promise.all([db.blocks.clear(), db.inbox.clear(), db.routines.clear(), db.tasks.clear()])
+  await db.settings.put({ ...DEFAULT_SETTINGS, onboarded: true })
 })
 afterEach(cleanup)
 
@@ -47,7 +46,7 @@ describe('capturing a thought', () => {
   })
 
   it('can be undone, and an empty capture saves nothing', async () => {
-    open('/now')
+    open('/food')
     await capture('Buy stamps')
     fireEvent.click(await screen.findByRole('button', { name: 'Undo' }))
     await waitFor(async () => expect(await db.inbox.count()).toBe(0))
@@ -55,8 +54,8 @@ describe('capturing a thought', () => {
     expect(await db.inbox.count()).toBe(0)
   })
 
-  it('is on every main screen, but not in the middle of cooking', async () => {
-    for (const path of ['/now', '/kitchen', '/cook', '/shop', '/settings', '/inbox']) {
+  it('is on every screen without its own Add button, but not in the middle of cooking', async () => {
+    for (const path of ['/food', '/kitchen', '/cook', '/shop', '/settings', '/inbox']) {
       open(path)
       expect(await screen.findByRole('button', { name: 'Capture a thought' }), path).toBeTruthy()
       cleanup()
@@ -81,65 +80,22 @@ describe('the inbox', () => {
     expect(screen.queryByText('Fix the shelf')).toBeNull()
   })
 
-  it('"Add to my day" asks how long and puts it in the next free gap', async () => {
+  it('"Add to my day" puts it in the part of the day you tap, and Undo takes it back', async () => {
     await db.inbox.add({ id: 'a', text: 'Renew passport', createdAt: 1, status: 'open' })
     open('/inbox')
     fireEvent.click(await screen.findByRole('button', { name: 'Add to my day: Renew passport' }))
-    const sheet = within(await screen.findByRole('dialog', { name: 'Add to my day' }))
-    fireEvent.click(sheet.getByRole('button', { name: '45 min' }))
-    fireEvent.click(sheet.getByRole('button', { name: 'Add to my day' }))
-    await waitFor(async () => expect(await db.blocks.count()).toBe(1))
-    expect(await db.blocks.toArray()).toMatchObject([{ title: 'Renew passport', kind: 'task', durationMin: 45 }])
+    const sheet = within(await screen.findByRole('dialog', { name: 'Add something' }))
+    fireEvent.click(await sheet.findByRole('button', { name: 'Tomorrow' }))
+    fireEvent.click(sheet.getByRole('button', { name: 'Evening' }))
+    await waitFor(async () => expect(await db.tasks.toArray()).toMatchObject([{ title: 'Renew passport', date: TOMORROW, part: 'evening', status: 'open' }]))
     expect((await db.inbox.get('a'))!.status).toBe('planned')
-    expect(await screen.findByText(/^Added to (today|tomorrow) at /)).toBeTruthy()
-    fireEvent.click(screen.getByRole('button', { name: 'Undo' }))
-    await waitFor(async () => expect(await db.blocks.count()).toBe(0))
+    fireEvent.click(await screen.findByRole('button', { name: 'Undo' }))
+    await waitFor(async () => expect(await db.tasks.count()).toBe(0))
     expect((await db.inbox.get('a'))!.status).toBe('open')
   })
 })
 
-describe('captured thoughts in the plan', () => {
-  it('open items are offered in the flexible step, and become planned once scheduled; later ones are not offered', async () => {
-    await db.inbox.bulkAdd([
-      { id: 'a', text: 'Renew passport', createdAt: 1, status: 'open' },
-      { id: 'b', text: 'Fix the shelf', createdAt: 2, status: 'open', later: true },
-    ])
-    open(`/plan-day?date=${TOMORROW}`)
-    fireEvent.click(await screen.findByRole('button', { name: 'Next' }))
-    const group = within(await screen.findByRole('group', { name: 'From your inbox' }))
-    expect(group.queryByRole('button', { name: /Fix the shelf/ })).toBeNull()
-    fireEvent.click(group.getByRole('button', { name: /Renew passport/ }))
-    fireEvent.click(screen.getByRole('button', { name: 'Suggest an order' }))
-    fireEvent.click(await screen.findByRole('button', { name: 'Looks good' }))
-    await waitFor(async () => expect((await db.inbox.get('a'))!.status).toBe('planned'))
-    expect((await db.blocks.toArray()).some((b) => b.title === 'Renew passport')).toBe(true)
-    expect((await db.inbox.get('b'))!.status).toBe('open')
-  })
-})
-
 describe('routines', () => {
-  it('are made once on the day they are due, even if screens open many times, and skipping does not change the schedule', async () => {
-    await db.routines.add({ id: 'med', title: 'Medication', durationMin: 5, kind: 'routine', anchor: addDays(TODAY, -10), time: '08:00', active: true })
-    open('/now')
-    await waitFor(async () => expect(await db.blocks.get(routineBlockId('med', TODAY))).toBeTruthy())
-    cleanup()
-    open('/now')
-    open('/now')
-    await new Promise((r) => setTimeout(r, 100))
-    expect((await db.blocks.toArray()).filter((b) => b.routineId === 'med')).toHaveLength(1)
-    expect(await db.routines.get('med')).toMatchObject({ active: true, time: '08:00' })
-  })
-
-  it('without a set time are offered in the plan, and saved once', async () => {
-    await db.routines.add({ id: 'wp', title: 'Water plants', durationMin: 10, kind: 'routine', anchor: addDays(TODAY, -3), active: true })
-    open(`/plan-day?date=${TOMORROW}`)
-    fireEvent.click(await screen.findByRole('button', { name: 'Next' }))
-    fireEvent.click(await within(await screen.findByRole('group', { name: 'Routines for the day' })).findByRole('button', { name: /Water plants/ }))
-    fireEvent.click(screen.getByRole('button', { name: 'Suggest an order' }))
-    fireEvent.click(await screen.findByRole('button', { name: 'Looks good' }))
-    await waitFor(async () => expect(await db.blocks.get(routineBlockId('wp', TOMORROW))).toMatchObject({ routineId: 'wp', kind: 'routine' }))
-  })
-
   it('can be made in the editor: pick days, a time and a length', async () => {
     open('/routines')
     fireEvent.click(await screen.findByRole('button', { name: /New routine/ }))
@@ -147,7 +103,8 @@ describe('routines', () => {
     const days = within(screen.getByRole('group', { name: 'Days' }))
     fireEvent.click(days.getByRole('button', { name: 'Tue' }))
     fireEvent.click(days.getByRole('button', { name: 'Fri' }))
-    fireEvent.change(screen.getByLabelText(/At what time/), { target: { value: '19:00' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Exact time' }))
+    fireEvent.change(screen.getByLabelText(/At what time \(type/), { target: { value: '19:00' } })
     fireEvent.click(within(screen.getByRole('group', { name: 'How long' })).getByRole('button', { name: '10 min' }))
     fireEvent.click(screen.getByRole('button', { name: 'Save' }))
     await waitFor(async () => expect(await db.routines.count()).toBe(1))

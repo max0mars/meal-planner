@@ -28,7 +28,7 @@ afterEach(async () => {
   await db.settings.put({ ...DEFAULT_SETTINGS, basesVersion: kept?.basesVersion, baseSeedIds: kept?.baseSeedIds, onboarded: true })
 })
 
-const open = (path = '/now') =>
+const open = (path = '/food') =>
   render(
     <MemoryRouter initialEntries={[path]}>
       <App />
@@ -46,22 +46,26 @@ async function chili(over: Partial<Leftover> = {}) {
 }
 const cards = () => [...document.querySelectorAll<HTMLElement>('.eat-card')]
 
-describe('the Now screen', () => {
-  it('is the home screen, under the Now tab', async () => {
+describe('eating now', () => {
+  it('is the first screen of the Food tab, and the day is the home screen', async () => {
     open('/')
-    expect(await screen.findByRole('heading', { name: 'Now' })).toBeTruthy()
-    const tab = screen.getByRole('link', { name: 'Now' })
+    expect(await screen.findByRole('heading', { name: /^Today/ })).toBeTruthy()
+    cleanup()
+    open()
+    expect(await screen.findByRole('heading', { name: 'What can I eat?' })).toBeTruthy()
+    const tab = within(screen.getByRole('navigation', { name: 'Main' })).getByRole('link', { name: 'Food' })
     expect(tab.className).toContain('active')
     // four tabs, no more
-    expect(within(screen.getByRole('navigation', { name: 'Main' })).getAllByRole('link').map((a) => a.textContent)).toEqual(['Now', 'Kitchen', 'Cook', 'Shop'])
+    expect(within(screen.getByRole('navigation', { name: 'Main' })).getAllByRole('link').map((a) => a.textContent)).toEqual(['Today', 'Week', 'Food', 'Settings'])
+    expect(within(screen.getByRole('navigation', { name: 'Food' })).getAllByRole('link').map((a) => a.textContent)).toEqual(['Eat now', 'Usual week', 'Kitchen', 'Cook', 'Shop'])
   })
 
   it('sends old addresses to their new places', async () => {
-    open('/today')
-    expect(await screen.findByRole('heading', { name: 'Now' })).toBeTruthy()
+    open('/now')
+    expect(await screen.findByRole('heading', { name: /^Today/ })).toBeTruthy()
     cleanup()
     open('/plan')
-    expect(await screen.findByRole('heading', { name: 'Cook' })).toBeTruthy()
+    expect(await screen.findByRole('heading', { name: 'This week' })).toBeTruthy()
     cleanup()
     open('/shopping')
     expect(await screen.findByRole('heading', { name: 'Shop' })).toBeTruthy()
@@ -220,7 +224,7 @@ describe('the first run', () => {
     await db.settings.update('settings', { onboarded: false })
     open()
     fireEvent.click(await screen.findByRole('button', { name: 'Skip for now' }))
-    expect(await screen.findByRole('heading', { name: 'Now' })).toBeTruthy()
+    expect(await screen.findByRole('heading', { name: 'What can I eat?' })).toBeTruthy()
     expect(await db.staples.count()).toBe(0)
   })
 })

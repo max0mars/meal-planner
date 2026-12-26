@@ -4,7 +4,7 @@ The phone, the computer and the wall display share one database through [Dexie C
 
 ## What syncs
 
-Everything you enter, in every table: foods (including ones you added), recipes, pantry, cooked portions, meal logs, batches, always-keep foods, shopping runs, sensitivities, settings, and the time tables (blocks, inbox, routines). Nothing is local-only: the starter foods and recipes have the same ids on every device (see [ids](ids.md)), so a second device that seeds them merges with the first instead of duplicating.
+Everything you enter, in every table: foods (including ones you added), recipes, pantry, cooked portions, meal logs, batches, always-keep foods, shopping runs, sensitivities, settings, and the time tables (tasks, blocks, inbox, routines, saved weeks, the usual week of meals and its swaps, and which reminders were tapped). Only three settings stay on one device: wall screen, sound and volume. The starter foods and recipes have the same ids on every device (see [ids](ids.md)), so a second device that seeds them merges with the first instead of duplicating.
 
 **Conflicts:** Dexie Cloud merges changes per field, and for two edits to the same field the later write wins. Every row also has an `updatedAt`, stamped by the app on each add and change.
 

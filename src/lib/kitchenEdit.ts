@@ -135,6 +135,18 @@ export function thawPortions(id: string) {
   return db.leftovers.update(id, thawChanges(todayIso()))
 }
 
+/** Takes one portion out of the freezer to thaw, and leaves the rest frozen. */
+export function thawOne(id: string) {
+  return db.transaction('rw', db.leftovers, async () => {
+    const p = await db.leftovers.get(id)
+    if (!p) return
+    if (p.servingsLeft <= 1) return void (await db.leftovers.update(id, thawChanges(todayIso())))
+    const { id: _id, updatedAt: _u, ...rest } = p
+    await db.leftovers.update(id, { servingsLeft: p.servingsLeft - 1 })
+    await db.leftovers.add({ ...rest, ...thawChanges(todayIso()), servingsLeft: 1 })
+  })
+}
+
 /** "Still good": a couple more days for food past its date that you have checked. */
 export function keepPortions(id: string) {
   return db.leftovers.update(id, { expiresOn: addDays(todayIso(), KEEP_EXTRA_DAYS) })
@@ -164,6 +176,11 @@ export function updateBatch(id: string, changes: Partial<Batch>) {
 /** "Later": the batch stays planned, with no day, so it can never be late. */
 export function batchLater(id: string) {
   return db.batches.update(id, { plannedFor: undefined })
+}
+
+/** Cook it another day. */
+export function moveBatch(id: string, plannedFor: string, part?: Batch['part']) {
+  return db.batches.update(id, { plannedFor, ...(part ? { part } : {}) })
 }
 
 /** "Not happening": the batch is dropped. What you bought for it stays in the kitchen. */
