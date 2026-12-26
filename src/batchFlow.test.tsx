@@ -94,7 +94,7 @@ describe('setting up a batch and coasting on it', () => {
     expect(batch.remixPlan).toHaveLength(3)
     const [run] = await db.shopRuns.toArray()
     expect(run).toMatchObject({ tier: 'batch', status: 'active', batchId: batch.id })
-    const mince = (await db.ingredients.where('name').equals('Ground beef (80/20)').first())!
+    const mince = (await db.ingredients.where('name').equals('Ground beef').first())!
     expect(run.items.find((i) => i.ingredientId === mince.id)).toMatchObject({ grams: 667, useFirst: true, reasons: ['For Big-pot chili'] })
     expect(await screen.findByText(/Batch cook run: 0 of \d+ in the basket/)).toBeTruthy()
   })

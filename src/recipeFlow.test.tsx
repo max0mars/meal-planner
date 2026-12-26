@@ -150,7 +150,7 @@ describe('repeated ingredients', () => {
   describe('flexible recipes', () => {
     const food = async (name: string) => (await db.ingredients.where('name').equals(name).first())!
     async function addPasta() {
-      const [beef, wheat, gf, onion] = await Promise.all([food('Ground beef (80/20)'), food('Wheat pasta'), food('Gluten-free pasta'), food('Onion')])
+      const [beef, wheat, gf, onion] = await Promise.all([food('Ground beef'), food('Wheat pasta'), food('Gluten-free pasta'), food('Onion')])
       return (await db.recipes.add({
         title: 'Any meat pasta', servings: 4, servingsPerMeal: 1, steps: ['Cook.'], estMinutes: 30, actualMinutesHistory: [],
         ingredients: [
@@ -166,7 +166,7 @@ describe('repeated ingredients', () => {
       open(`/recipes/${id}`)
       await screen.findByRole('heading', { name: 'Any meat pasta' })
       const meat = screen.getByRole('combobox', { name: 'Meat' }) as HTMLSelectElement
-      expect(meat.selectedOptions[0].textContent).toBe('Choose for me (Ground beef (80/20))')
+      expect(meat.selectedOptions[0].textContent).toBe('Choose for me (Ground beef)')
       expect(meat.options.length).toBeGreaterThan(10) // every meat
       const pasta = screen.getByRole('combobox', { name: 'Pasta' }) as HTMLSelectElement
       expect([...pasta.options].map((o) => o.textContent)).toEqual(['Choose for me (Wheat pasta)', 'Wheat pasta', 'Gluten-free pasta'])
@@ -201,7 +201,7 @@ describe('repeated ingredients', () => {
       open(`/recipes/${id}`)
       const meat = (await screen.findByRole('combobox', { name: 'Meat' })) as HTMLSelectElement
       expect(meat.value).toBe('auto')
-      expect(within(meat).getByRole('option', { name: 'Choose for me (Ground beef (80/20))' })).toBeTruthy()
+      expect(within(meat).getByRole('option', { name: 'Choose for me (Ground beef)' })).toBeTruthy()
       expect(within(meat).getByRole('option', { name: 'Chicken thigh' })).toBeTruthy()
       fireEvent.change(meat, { target: { value: String(thigh.id) } })
       await waitFor(async () => expect((await db.recipes.get(id))!.ingredients[0]).toMatchObject({ ingredientId: thigh.id, picked: true }))

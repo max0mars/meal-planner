@@ -3,7 +3,8 @@ import { beforeEach, describe, expect, it } from 'vitest'
 import { db, withDefaults } from '../db'
 import { atTime } from '../time/blocks'
 import type { Batch, Leftover, MealPlan, UsualMeal } from '../types'
-import { ensureWeeklyBatches, resolveMeals, setWeeklyBatch, shouldAskToChange, starterWeek, weekSessions, weeklyPortions, type MealContext } from './usualWeek'
+import { ensureWeeklyBatches, setWeeklyBatch } from './weeklyBatch'
+import { resolveMeals, shouldAskToChange, starterWeek, weekSessions, weeklyPortions, type MealContext } from './usualWeek'
 
 const MON = '2026-12-21'
 const times = { breakfast: '08:00', lunch: '12:30', dinner: '18:30', snack: '15:30' }

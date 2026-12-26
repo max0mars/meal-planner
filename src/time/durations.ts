@@ -76,3 +76,10 @@ export function insights(blocks: Timed[]): { title: string; estimateMin: number;
     })
     .sort((a, b) => b.samples - a.samples || a.title.localeCompare(b.title))
 }
+
+/** What a task took last time you planned it, or null when you never have. */
+export function lastDuration(title: string, blocks: Pick<TimeBlock, 'title' | 'start' | 'durationMin' | 'source'>[]): number | null {
+  const key = normalTitle(title)
+  const last = blocks.filter((b) => b.source === 'local' && normalTitle(b.title) === key).sort((a, b) => b.start - a.start)[0]
+  return last?.durationMin ?? null
+}

@@ -34,6 +34,11 @@ public/ocr
 
 # Dexie Cloud: the client secrets file made by `npx dexie-cloud create` (the database URL itself is public)
 dexie-cloud.key
+*.key
+
+# Cloudflare Workers: local secrets and working files
+.dev.vars
+.wrangler
 
 # Local Netlify folder
 .netlify

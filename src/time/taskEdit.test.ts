@@ -119,6 +119,12 @@ describe('routines', () => {
     await edit!.undo()
     expect(await get('Meds')).toBeTruthy()
   })
+  it('with a set time, skipping one takes it off that day only', async () => {
+    await add({ time: '10:00' })
+    await dropItem(await get('Meds'))
+    expect(await get('Meds')).toBeUndefined()
+    expect((await today(NOW, '2026-12-27')).blocks).toHaveLength(1)
+  })
   it('can be made important or longer for one day', async () => {
     await add({ part: 'evening' })
     await editItem(await get('Meds'), { durationMin: 30 })

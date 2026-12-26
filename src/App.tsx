@@ -28,7 +28,7 @@ import { setDevice } from './lib/device'
 import { todayIso } from './lib/pantry'
 import { useSettings } from './lib/useKitchenData'
 import { useWall } from './lib/useWall'
-import { ensureWeeklyBatches } from './lib/usualWeek'
+import { ensureWeeklyBatches } from './lib/weeklyBatch'
 import { useNow } from './time/useTimeline'
 
 interface Tab {

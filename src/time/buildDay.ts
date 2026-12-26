@@ -1,12 +1,11 @@
-import type { ResolvedSettings } from '../db'
+import type { ResolvedSettings } from '../lib/settings'
 import { addDays } from '../lib/expiry'
 import { resolveMeals, type PlannedMeal } from '../lib/usualWeek'
 import type { Batch, Leftover, MealLog, MealPlan, Recipe, UsualMeal } from '../types'
 import { MINUTE, blocksOnDay, currentBlock, dayBounds, endOf, isoDateOf, nextBlock, sortBlocks } from './blocks'
-import { suggestedDuration, transitionEstimate } from './durations'
-import { mergeCalendar } from './googleCalendar'
+import { lastDuration, suggestedDuration, transitionEstimate } from './durations'
+import { mergeCalendar } from './googleEvents'
 import { MEAL_MINUTES, eatenBlocks } from './mealBlocks'
-import { lastDuration } from './planSources'
 import { isDueOn, isPlaced, routineBlock, routineBlockId } from './routines'
 import { DEFAULT_DAY_HOURS, schedule, weekStart, type Unplaced } from './schedule'
 import type { LooseTask, Routine, TimeBlock } from './types'
@@ -103,7 +102,7 @@ export function buildDays(dates: string[], data: DayData, now: number): Day[] {
               })),
           ]
     const { placed, overflow } = schedule({ date, now, fixed, items, hours, bufferMin })
-    const blocks = sortBlocks([...fixed, ...placed])
+    const blocks = sortBlocks([...fixed, ...placed]).filter((b) => !b.skipped)
     const current = currentBlock(blocks, now)
     return { date, blocks, overflow, meals: mine, current, next: nextBlock(blocks, now, current) }
   })

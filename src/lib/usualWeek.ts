@@ -1,4 +1,3 @@
-import { db } from '../db'
 import { MINUTE, atTime } from '../time/blocks'
 import { DEFAULT_DAY_HOURS, partWindow, weekStart, weekdayOf } from '../time/schedule'
 import type { DayHours } from '../time/types'
@@ -16,7 +15,7 @@ export const usualId = (day: number, slot: MealSlot) => `${day}:${slot}`
 export const mealId = (date: string, slot: MealSlot) => `${date}:${slot}`
 /** One weekly cook has one id in a given week, so it is made once however many screens make it. */
 export const weeklyBatchId = (date: string) => `weekly:${weekStart(date)}`
-const isWeekly = (id?: string) => !!id?.startsWith('weekly:')
+export const isWeekly = (id?: string) => !!id?.startsWith('weekly:')
 
 type R = Pick<Recipe, 'id' | 'title' | 'estMinutes' | 'role' | 'baseRecipeId' | 'servingsPerMeal' | 'keepsDays' | 'freezes'>
 
@@ -193,33 +192,21 @@ export function weeklyPortions(date: string, ctx: Pick<MealContext, 'usual' | 'p
   return Math.max(MIN_BATCH, n)
 }
 
-/** Makes the weekly cook's row for the coming days. Safe to run any number of times, on any number of screens. */
-export async function ensureWeeklyBatches(today: string, mealTimes: Record<MealSlot, string>): Promise<void> {
-  await db.transaction('rw', [db.settings, db.batches, db.usualMeals, db.mealPlans], async () => {
-    const settings = await db.settings.get('settings')
-    const weekly = settings?.weeklyBatch
-    if (!weekly) return
-    const [usual, plans] = await Promise.all([db.usualMeals.toArray(), db.mealPlans.where('date').aboveOrEqual(today).toArray()])
-    for (let i = 0; i < 8; i++) {
-      const date = addDays(today, i)
-      if (weekdayOf(date) !== weekly.day) continue
-      const id = weeklyBatchId(date)
-      const portions = weeklyPortions(date, { usual, plans, weekly, mealTimes, dayHours: settings?.dayHours })
-      const row = await db.batches.get(id)
-      if (!row) await db.batches.add({ id, recipeId: weekly.recipeId, portions, coastDays: 7, plannedFor: date, part: weekly.part, status: 'planned', remixPlan: [], createdOn: today })
-      else if (row.status === 'planned' && row.portions !== portions) await db.batches.update(id, { portions })
-    }
-  })
-}
-
-/** Sets, changes or stops the weekly cook. Cooks still ahead are made again to match; one already cooked stays. */
-export async function setWeeklyBatch(weekly: Settings['weeklyBatch'], today: string, mealTimes: Record<MealSlot, string>): Promise<void> {
-  await db.transaction('rw', db.settings, db.batches, async () => {
-    await db.settings.update('settings', { weeklyBatch: weekly })
-    const ahead = await db.batches.filter((b) => isWeekly(b.id) && b.status === 'planned').toArray()
-    await db.batches.bulkDelete(ahead.map((b) => b.id))
-  })
-  await ensureWeeklyBatches(today, mealTimes)
+/** The rows of the weekly cook to add or change for the coming days. One already cooked or dropped is left alone. */
+export function weeklyBatchRows(today: string, ctx: Pick<MealContext, 'usual' | 'plans' | 'weekly' | 'mealTimes' | 'dayHours'>, batches: Batch[]): Batch[] {
+  const { weekly } = ctx
+  if (!weekly) return []
+  const out: Batch[] = []
+  for (let i = 0; i < 8; i++) {
+    const date = addDays(today, i)
+    if (weekdayOf(date) !== weekly.day) continue
+    const id = weeklyBatchId(date)
+    const portions = weeklyPortions(date, ctx)
+    const row = batches.find((b) => b.id === id)
+    if (!row) out.push({ id, recipeId: weekly.recipeId, portions, coastDays: 7, plannedFor: date, part: weekly.part, status: 'planned', remixPlan: [], createdOn: today })
+    else if (row.status === 'planned' && row.portions !== portions) out.push({ ...row, portions })
+  }
+  return out
 }
 
 const same = (a?: MealChoice, b?: MealChoice) => JSON.stringify(a) === JSON.stringify(b)

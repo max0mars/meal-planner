@@ -184,7 +184,7 @@
   "timeEstimated": true,
   "ingredients": [
    {
-    "name": "Ground beef (80/20)",
+    "name": "Ground beef",
     "qty": 453.6,
     "unit": "g"
    },
@@ -1544,7 +1544,7 @@
     "unit": "tbsp"
    },
    {
-    "name": "Ground beef (80/20)",
+    "name": "Ground beef",
     "qty": 453.6,
     "unit": "g"
    },
@@ -1842,7 +1842,7 @@
   "timeEstimated": false,
   "ingredients": [
    {
-    "name": "Ground beef (80/20)",
+    "name": "Ground beef",
     "qty": 450,
     "unit": "g"
    },
@@ -3356,7 +3356,7 @@
     "unit": "tsp"
    },
    {
-    "name": "Ground beef (80/20)",
+    "name": "Ground beef",
     "qty": 500,
     "unit": "g"
    },
@@ -4245,7 +4245,7 @@
     "unit": "piece"
    },
    {
-    "name": "Ground beef (80/20)",
+    "name": "Ground beef",
     "qty": 453.6,
     "unit": "g"
    },
@@ -5140,7 +5140,7 @@
     "unit": "tbsp"
    },
    {
-    "name": "Ground beef (80/20)",
+    "name": "Ground beef",
     "qty": 453.6,
     "unit": "g"
    },
@@ -6672,7 +6672,7 @@
     "unit": "tsp"
    },
    {
-    "name": "Ground beef (80/20)",
+    "name": "Ground beef",
     "qty": 453.6,
     "unit": "g"
    },
@@ -9216,7 +9216,7 @@
     "unit": "g"
    },
    {
-    "name": "Ground beef (80/20)",
+    "name": "Ground beef",
     "qty": 907.2,
     "unit": "g"
    },
@@ -10419,7 +10419,7 @@
     "unit": "g"
    },
    {
-    "name": "Ground beef (93/7)",
+    "name": "Ground beef",
     "qty": 500,
     "unit": "g"
    },
@@ -10469,7 +10469,7 @@
     "unit": "g"
    },
    {
-    "name": "Ground beef (80/20)",
+    "name": "Ground beef",
     "qty": 500,
     "unit": "g"
    },
@@ -10649,7 +10649,7 @@
     "unit": "g"
    },
    {
-    "name": "Ground beef (80/20)",
+    "name": "Ground beef",
     "qty": 500,
     "unit": "g"
    },
@@ -10841,7 +10841,7 @@
   "timeEstimated": false,
   "ingredients": [
    {
-    "name": "Ground beef (80/20)",
+    "name": "Ground beef",
     "qty": 500,
     "unit": "g"
    },
@@ -10906,7 +10906,7 @@
     "unit": "g"
    },
    {
-    "name": "Ground beef (80/20)",
+    "name": "Ground beef",
     "qty": 500,
     "unit": "g"
    },
@@ -11385,7 +11385,7 @@
   "timeEstimated": false,
   "ingredients": [
    {
-    "name": "Ground beef (80/20)",
+    "name": "Ground beef",
     "qty": 500,
     "unit": "g"
    },
@@ -11534,7 +11534,7 @@
   "timeEstimated": false,
   "ingredients": [
    {
-    "name": "Ground beef (80/20)",
+    "name": "Ground beef",
     "qty": 500,
     "unit": "g"
    },

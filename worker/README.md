@@ -1,5 +1,7 @@
 # Calendar worker
 
+(The Claude connector is a separate worker in `claude/`: see `docs/claude-connector.md`.)
+
 A small Cloudflare Worker that sits between the app and Google Calendar. It keeps the Google refresh token, so the app (and the kiosk) never signs in to Google and nothing expires after a week.
 
 Code: `calendar.ts` (`createHandler` is the testable core; tests in `src/worker.test.ts`).

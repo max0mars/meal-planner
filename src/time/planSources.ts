@@ -2,7 +2,8 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { db } from '../db'
 import { planInbox } from './inbox'
 import { isPlaced, routineBlockId, routinesDueOn } from './routines'
-import type { BlockKind, TimeBlock } from './types'
+import { normalTitle } from './durations'
+import type { BlockKind } from './types'
 
 export interface Flexible {
   title: string
@@ -17,15 +18,6 @@ export interface PlanSource {
   id: string
   label: string
   items: (Flexible & { key: string })[]
-}
-
-export const normalTitle = (title: string) => title.trim().toLowerCase().replace(/\s+/g, ' ')
-
-/** What a task took last time you planned it, or null when you never have. */
-export function lastDuration(title: string, blocks: Pick<TimeBlock, 'title' | 'start' | 'durationMin' | 'source'>[]): number | null {
-  const key = normalTitle(title)
-  const last = blocks.filter((b) => b.source === 'local' && normalTitle(b.title) === key).sort((a, b) => b.start - a.start)[0]
-  return last?.durationMin ?? null
 }
 
 /** The plan's sources of things to add for a date: your inbox, routines with no set time, and what you did lately. Null until loaded. */

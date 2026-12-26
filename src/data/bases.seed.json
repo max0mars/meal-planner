@@ -103,7 +103,7 @@
     "keepsDays": 4,
     "freezes": true,
     "ingredients": [
-      { "name": "Ground beef (80/20)", "qty": 500, "unit": "g", "label": "Mince", "anyCategory": "meat" },
+      { "name": "Ground beef", "qty": 500, "unit": "g", "label": "Mince", "anyCategory": "meat" },
       { "name": "Kidney beans (canned)", "qty": 800, "unit": "g", "label": "Beans", "anyOf": ["Black beans (canned)", "Pinto beans (canned)"] },
       { "name": "Canned tomatoes", "qty": 800, "unit": "g", "anyOf": ["Tomato sauce"] },
       { "name": "Onion", "qty": 1, "unit": "piece", "optional": true },
@@ -192,7 +192,7 @@
     "keepsDays": 4,
     "freezes": true,
     "ingredients": [
-      { "name": "Ground beef (80/20)", "qty": 750, "unit": "g", "label": "Mince", "anyCategory": "meat" },
+      { "name": "Ground beef", "qty": 750, "unit": "g", "label": "Mince", "anyCategory": "meat" },
       { "name": "Tomato paste", "qty": 2, "unit": "tbsp" },
       { "name": "Onion", "qty": 1, "unit": "piece", "optional": true },
       { "name": "Chili powder", "qty": 1, "unit": "tbsp" },
@@ -514,7 +514,7 @@
     "keepsDays": 4,
     "freezes": true,
     "ingredients": [
-      { "name": "Ground beef (80/20)", "qty": 900, "unit": "g", "label": "Mince", "anyCategory": "meat" },
+      { "name": "Ground beef", "qty": 900, "unit": "g", "label": "Mince", "anyCategory": "meat" },
       { "name": "Tomato sauce", "qty": 1360, "unit": "g", "label": "Pasta sauce", "anyOf": ["Canned tomatoes"] },
       { "name": "Onion", "qty": 2, "unit": "piece", "optional": true },
       { "name": "Garlic", "qty": 4, "unit": "piece", "optional": true },

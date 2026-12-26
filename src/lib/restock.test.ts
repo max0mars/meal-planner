@@ -46,7 +46,7 @@ const item = (list: ReturnType<typeof buildRestock>, name: string) => list.items
 
 describe('use-first food', () => {
   it('is food that keeps five days or less where it is stored', () => {
-    expect(isPerishable(food('Ground beef (80/20)'))).toBe(true)
+    expect(isPerishable(food('Ground beef'))).toBe(true)
     expect(isPerishable(food('Spinach'))).toBe(true)
     expect(isPerishable(food('White rice'))).toBe(false)
     expect(isPerishable(food('Eggs'))).toBe(false)
@@ -93,8 +93,8 @@ describe('batch cook run', () => {
   })
 
   it('buys the batch at its size and its remix extras, less what you have, with use-first flags', () => {
-    const list = buildRestock('batch', input({ batch: chiliBatch(), pantry: [stock('Ground beef (80/20)', 200)] }))
-    expect(item(list, 'Ground beef (80/20)')).toMatchObject({ grams: 300, reasons: ['For Big-pot chili'], useFirst: true })
+    const list = buildRestock('batch', input({ batch: chiliBatch(), pantry: [stock('Ground beef', 200)] }))
+    expect(item(list, 'Ground beef')).toMatchObject({ grams: 300, reasons: ['For Big-pot chili'], useFirst: true })
     expect(item(list, 'Kidney beans (canned)')).toMatchObject({ grams: 800, useFirst: false })
     expect(item(list, 'Wheat pasta')).toMatchObject({ grams: 80, reasons: ['For Chili mac'] })
     // seasonings are checked in the cupboard, not bought by weight
@@ -111,7 +111,7 @@ describe('batch cook run', () => {
 
   it('scales with the portions', () => {
     const list = buildRestock('batch', input({ batch: { ...chiliBatch(), portions: 3, remixPlan: [] } }))
-    expect(item(list, 'Ground beef (80/20)')!.grams).toBe(250)
+    expect(item(list, 'Ground beef')!.grams).toBe(250)
   })
 })
 

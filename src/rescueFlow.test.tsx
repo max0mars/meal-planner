@@ -72,7 +72,7 @@ describe('a batch that did not get cooked', () => {
   it('"Not happening" drops it and shows what you can make from what is left', async () => {
     const id = await waitingChili()
     // bought for the chili, some of it now going off
-    await stock('Ground beef (80/20)', 500, 'g', addDays(TODAY, 1))
+    await stock('Ground beef', 500, 'g', addDays(TODAY, 1))
     await stock('Kidney beans', 800)
     await stock('Eggs', 6, 'piece')
     await stock('Whole wheat bread', 8, 'piece')
